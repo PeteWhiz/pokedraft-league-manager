@@ -1,10 +1,6 @@
 ﻿---
 trigger: glob
-globs:
-  - "src/lib/engine/**"
-  - "src/lib/analytics/**"
-  - "src/lib/integrations/**"
-  - "messages/**"
+globs: "src/lib/engine/**, src/lib/analytics/**, src/lib/integrations/**, messages/**"
 ---
 # Engines, Integrations & Localization (i18n) Rules
 

@@ -1,9 +1,6 @@
 ﻿---
 trigger: glob
-globs:
-  - "src/app/**"
-  - "src/components/**"
-  - "src/styles/**"
+globs: "src/app/**, src/components/**, src/styles/**"
 ---
 # Arena Broadcast UI & Anti-"Vibecode" Standards
 

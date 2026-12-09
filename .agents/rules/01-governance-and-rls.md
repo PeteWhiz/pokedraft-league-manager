@@ -1,9 +1,6 @@
 ﻿---
 trigger: glob
-globs:
-  - "supabase/**"
-  - "src/app/api/**"
-  - "src/lib/supabase/**"
+globs: "supabase/**, src/app/api/**, src/lib/supabase/**"
 ---
 # Governance, PostgreSQL Security & RLS Rules
 
