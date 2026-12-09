@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "競技場轉播台",
+    "regulationBadge": "Champions 規則 M-D",
+    "signIn": "登入",
+    "signOut": "登出",
+    "collapseRail": "收合側邊欄",
+    "expandRail": "展開側邊欄",
+    "liveStatus": "進行中",
+    "pts": "分",
+    "statusConfirmed": "已確認",
+    "statusPending": "待確認",
+    "statusOtsReady": "OTS就緒"
+  },
+  "nav": {
+    "overview": "總覽",
+    "draft": "選秀",
+    "match": "對戰",
+    "roster": "陣容",
+    "alerts": "提醒",
+    "standings": "戰績表",
+    "trades": "交易",
+    "governance": "治理"
+  },
+  "ticker": {
+    "windowLabel": "規則 M-D 期間",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "下次 OTS 鎖定",
+    "formatLabel": "VGC 雙打 · 50級 · 超級進化"
+  },
+  "theme": {
+    "switchToLight": "淺色模式",
+    "switchToDark": "深色模式",
+    "toggleLabel": "切換配色主題"
+  },
+  "locale": {
+    "selectorLabel": "選擇語言"
+  },
+  "dashboard": {
+    "title": "競技場指揮台",
+    "subtitle": "Pokémon Champions 規則 M-D · 已啟用公開隊伍表 (OTS)",
+    "liveDraftCta": "進入選秀大廳",
+    "openMatchesCta": "檢視賽程表",
+    "poolHeading": "規則 M-D 核心池預覽",
+    "poolSubheading": "含積分定價與超級進化名額的熱門競技寶可夢",
+    "bracketHeading": "季後賽對戰預覽",
+    "bracketSubheading": "四強冠軍系列賽 (三戰兩勝)",
+    "governanceHeading": "治理與公平性狀態",
+    "rlsStatusTitle": "參賽專員盲視隔離",
+    "rlsStatusBody": "選秀佇列、未公開隊伍表與草稿交易皆透過 PostgreSQL RLS 嚴格隔離。",
+    "lockStatusTitle": "規則集不可變鎖",
+    "lockStatusBody": "賽季中修改設定須經全體教練簽署治理修正案並寫入唯追加稽核日誌。",
+    "seedLabel": "種子",
+    "costLabel": "積分",
+    "abilityLabel": "特性",
+    "itemLabel": "攜帶道具",
+    "moveLabel": "核心招式"
+  },
+  "auth": {
+    "title": "教練身分認證",
+    "subtitle": "登入或連結您的競技帳號以加入聯賽、提交公開隊伍表並同步賽程。",
+    "googleCta": "使用 Google 繼續",
+    "discordCta": "使用 Discord 繼續",
+    "linkGoogleCta": "連結 Google 帳號",
+    "linkDiscordCta": "連結 Discord 帳號",
+    "linkedStatus": "帳號已連線",
+    "emailLabel": "電子郵件",
+    "passwordLabel": "密碼",
+    "emailCta": "使用電子郵件登入",
+    "oauthDivider": "或使用電子郵件登入",
+    "backToArena": "返回競技場指揮台",
+    "authError": "無法完成身分驗證，請重試。"
+  },
+  "footer": {
+    "disclaimer": "寶可夢及寶可夢角色名稱為 Nintendo、Creatures Inc. 及 GAME FREAK inc. 的註冊商標。PokeDraft League Manager 為獨立的非商業社群工具，與 The Pokémon Company 無任何隸屬或授權關係。"
+  },
+  "qa": {
+    "drawerTitle": "預發布 QA 測試台",
+    "badge": "僅限預發布",
+    "spawnHeading": "產生機器人教練",
+    "impersonateHeading": "真實 JWT 角色切換",
+    "timeTravelHeading": "比賽時鐘時間偏移",
+    "resetHeading": "重設環境",
+    "resetCta": "清除測試資料"
+  },
+  "entities": {
+    "speciesIncineroar": "熾焰咆哮虎",
+    "speciesCharizardMegaY": "超級噴火龍Y",
+    "speciesRillaboom": "轟擂金剛猩",
+    "speciesMetagrossMega": "超級巨金怪",
+    "abilityIntimidate": "威嚇",
+    "abilityDrought": "日照",
+    "abilityGrassySurge": "青草製造者",
+    "abilityToughClaws": "硬爪",
+    "moveFakeOut": "擊掌奇襲",
+    "moveHeatWave": "熱風",
+    "moveGrassyGlide": "青草滑梯",
+    "moveProtect": "守住",
+    "itemSafetyGoggles": "防塵護目鏡",
+    "itemCharizarditeY": "噴火龍進化石Y",
+    "itemAssaultVest": "突擊背心",
+    "itemMetagrossite": "巨金怪進化石"
+  }
+}

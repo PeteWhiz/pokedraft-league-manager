@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "아레나 중계",
+    "regulationBadge": "Champions 레귤레이션 M-D",
+    "signIn": "로그인",
+    "signOut": "로그아웃",
+    "collapseRail": "사이드바 접기",
+    "expandRail": "사이드바 펼치기",
+    "liveStatus": "라이브",
+    "pts": "PTS",
+    "statusConfirmed": "확정됨",
+    "statusPending": "대기 중",
+    "statusOtsReady": "OTS 준비"
+  },
+  "nav": {
+    "overview": "개요",
+    "draft": "드래프트",
+    "match": "매치",
+    "roster": "로스터",
+    "alerts": "알림",
+    "standings": "순위",
+    "trades": "트레이드",
+    "governance": "거버넌스"
+  },
+  "ticker": {
+    "windowLabel": "레귤레이션 M-D 기간",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "다음 OTS 마감",
+    "formatLabel": "VGC 더블 · Lv.50 · 메가진화"
+  },
+  "theme": {
+    "switchToLight": "라이트 모드",
+    "switchToDark": "다크 모드",
+    "toggleLabel": "색상 테마 전환"
+  },
+  "locale": {
+    "selectorLabel": "언어 선택"
+  },
+  "dashboard": {
+    "title": "아레나 커맨드 데스크",
+    "subtitle": "Pokémon Champions 레귤레이션 M-D · 오픈 팀 시트 활성화",
+    "liveDraftCta": "드래프트 룸 입장",
+    "openMatchesCta": "경기 일정 보기",
+    "poolHeading": "레귤레이션 M-D 주요 풀",
+    "poolSubheading": "포인트 가치와 메가진화 슬롯이 반영된 핵심 경쟁 포켓몬",
+    "bracketHeading": "플레이오프 브래킷 미리보기",
+    "bracketSubheading": "상위 4강 챔피언십 시리즈 (3판 2선승제)",
+    "governanceHeading": "거버넌스 및 무결성 상태",
+    "rlsStatusTitle": "참가 커미셔너 비공개 원칙",
+    "rlsStatusBody": "드래프트 대기열, 미공개 OTS, 임시 트레이드는 PostgreSQL RLS로 철저히 봉인됩니다.",
+    "lockStatusTitle": "규정 불변 잠금",
+    "lockStatusBody": "시즌 중 설정 변경은 전원 서명된 거버넌스 개정안과 감사 로그 기록이 필요합니다.",
+    "seedLabel": "시드",
+    "costLabel": "비용",
+    "abilityLabel": "특성",
+    "itemLabel": "지닌 물건",
+    "moveLabel": "핵심 기술"
+  },
+  "auth": {
+    "title": "코치 인증",
+    "subtitle": "리그 참가, 오픈 팀 시트 제출 및 경기 일정 동기화를 위해 계정에 로그인하거나 연동하세요.",
+    "googleCta": "Google로 계속",
+    "discordCta": "Discord로 계속",
+    "linkGoogleCta": "Google 계정 연동",
+    "linkDiscordCta": "Discord 계정 연동",
+    "linkedStatus": "연동 완료",
+    "emailLabel": "이메일 주소",
+    "passwordLabel": "비밀번호",
+    "emailCta": "이메일로 로그인",
+    "oauthDivider": "또는 이메일로 로그인",
+    "backToArena": "아레나 데스크로 돌아가기",
+    "authError": "인증을 완료할 수 없습니다. 다시 시도해 주세요."
+  },
+  "footer": {
+    "disclaimer": "포켓몬 및 포켓몬 캐릭터 이름은 Nintendo, Creatures Inc., GAME FREAK inc.의 등록 상표입니다. PokeDraft League Manager는 The Pokémon Company와 제휴하거나 승인받지 않은 독립 비영리 커뮤니티 도구입니다."
+  },
+  "qa": {
+    "drawerTitle": "스테이징 QA 하네스",
+    "badge": "스테이징 전용",
+    "spawnHeading": "봇 코치 생성",
+    "impersonateHeading": "실제 JWT 역할 전환",
+    "timeTravelHeading": "경기 시간 타임트래블",
+    "resetHeading": "환경 초기화",
+    "resetCta": "스테이징 데이터 삭제"
+  },
+  "entities": {
+    "speciesIncineroar": "어흥염",
+    "speciesCharizardMegaY": "메가리자몽Y",
+    "speciesRillaboom": "고릴타",
+    "speciesMetagrossMega": "메가메타그로스",
+    "abilityIntimidate": "위협",
+    "abilityDrought": "가뭄",
+    "abilityGrassySurge": "그래스메이커",
+    "abilityToughClaws": "단단한발톱",
+    "moveFakeOut": "속이다",
+    "moveHeatWave": "열풍",
+    "moveGrassyGlide": "그래스슬라이더",
+    "moveProtect": "방어",
+    "itemSafetyGoggles": "방진고글",
+    "itemCharizarditeY": "리자몽나이트Y",
+    "itemAssaultVest": "돌격조끼",
+    "itemMetagrossite": "메타그로스나이트"
+  }
+}

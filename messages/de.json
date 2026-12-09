@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "ARENA-ÜBERTRAGUNG",
+    "regulationBadge": "Champions Reg Set M-D",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "collapseRail": "Navigation einklappen",
+    "expandRail": "Navigation ausklappen",
+    "liveStatus": "LIVE",
+    "pts": "PKT",
+    "statusConfirmed": "BESTÄTIGT",
+    "statusPending": "AUSSTEHEND",
+    "statusOtsReady": "OTS BEREIT"
+  },
+  "nav": {
+    "overview": "Übersicht",
+    "draft": "Draft",
+    "match": "Match",
+    "roster": "Kader",
+    "alerts": "Meldungen",
+    "standings": "Tabelle",
+    "trades": "Tausch",
+    "governance": "Regelwerk"
+  },
+  "ticker": {
+    "windowLabel": "REG M-D ZEITRAUM",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "NÄCHSTER OTS-LOCK",
+    "formatLabel": "VGC DOPPEL · LVL 50 · MEGA"
+  },
+  "theme": {
+    "switchToLight": "Helles Design",
+    "switchToDark": "Dunkles Design",
+    "toggleLabel": "Farbschema umschalten"
+  },
+  "locale": {
+    "selectorLabel": "Sprache wählen"
+  },
+  "dashboard": {
+    "title": "Arena-Kommandozentrale",
+    "subtitle": "Pokémon Champions Regulation Set M-D · Open Team Sheets aktiviert",
+    "liveDraftCta": "Draft-Raum öffnen",
+    "openMatchesCta": "Spielplan ansehen",
+    "poolHeading": "Ausgewählter Regulation-M-D-Pool",
+    "poolSubheading": "Turnier-Kern-Pokémon mit Punktekosten und Mega-Entwicklungs-Slots",
+    "bracketHeading": "Playoff-Turnierbaum-Vorschau",
+    "bracketSubheading": "Top-4-Meisterschaftsserie (Best of 3)",
+    "governanceHeading": "Governance- & Integritätsstatus",
+    "rlsStatusTitle": "Blindheit spielender Ligaleiter",
+    "rlsStatusBody": "Draft-Warteschlangen, verborgene OTS-Bögen und Tausch-Entwürfe sind strikt per PostgreSQL RLS geschützt.",
+    "lockStatusTitle": "Unveränderliche Regelsperre",
+    "lockStatusBody": "Änderungen während der Saison erfordern einen einstimmigen Governance-Zusatz im unveränderlichen Audit-Log.",
+    "seedLabel": "SETZLISTE",
+    "costLabel": "KOSTEN",
+    "abilityLabel": "Fähigkeit",
+    "itemLabel": "Item",
+    "moveLabel": "Schlüsselattacke"
+  },
+  "auth": {
+    "title": "Coach-Anmeldung",
+    "subtitle": "Melde dich an oder verknüpfe deine Konten, um Ligen beizutreten, OTS einzureichen und Spielpläne zu synchronisieren.",
+    "googleCta": "Mit Google fortfahren",
+    "discordCta": "Mit Discord fortfahren",
+    "linkGoogleCta": "Google-Konto verknüpfen",
+    "linkDiscordCta": "Discord-Konto verknüpfen",
+    "linkedStatus": "Konto verbunden",
+    "emailLabel": "E-Mail-Adresse",
+    "passwordLabel": "Passwort",
+    "emailCta": "Mit E-Mail anmelden",
+    "oauthDivider": "Oder mit E-Mail anmelden",
+    "backToArena": "Zurück zur Arena-Zentrale",
+    "authError": "Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut."
+  },
+  "footer": {
+    "disclaimer": "Pokémon und Pokémon-Charakternamen sind Marken von Nintendo, Creatures Inc. und GAME FREAK inc. PokeDraft League Manager ist ein unabhängiges, nicht-kommerzielles Community-Tool ohne Verbindung zu The Pokémon Company."
+  },
+  "qa": {
+    "drawerTitle": "Staging-QA-Harness",
+    "badge": "NUR STAGING",
+    "spawnHeading": "Bot-Coaches erzeugen",
+    "impersonateHeading": "Echte JWT-Rollenübernahme",
+    "timeTravelHeading": "Match-Uhr Zeitreise",
+    "resetHeading": "Umgebung zurücksetzen",
+    "resetCta": "Staging-Daten bereinigen"
+  },
+  "entities": {
+    "speciesIncineroar": "Fuegro",
+    "speciesCharizardMegaY": "Mega-Glurak Y",
+    "speciesRillaboom": "Gortrom",
+    "speciesMetagrossMega": "Mega-Metagross",
+    "abilityIntimidate": "Bedroher",
+    "abilityDrought": "Dürre",
+    "abilityGrassySurge": "Gras-Erzeuger",
+    "abilityToughClaws": "Krallenwucht",
+    "moveFakeOut": "Mogelhieb",
+    "moveHeatWave": "Hitzewelle",
+    "moveGrassyGlide": "Grasrutsche",
+    "moveProtect": "Schutzschild",
+    "itemSafetyGoggles": "Schutzbrille",
+    "itemCharizarditeY": "Gluraknit Y",
+    "itemAssaultVest": "Offensivweste",
+    "itemMetagrossite": "Metagrossnit"
+  }
+}

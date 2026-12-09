@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "ARENA BROADCAST",
+    "regulationBadge": "Champions Reg Set M-D",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "collapseRail": "Collapse navigation rail",
+    "expandRail": "Expand navigation rail",
+    "liveStatus": "LIVE",
+    "pts": "PTS",
+    "statusConfirmed": "CONFIRMED",
+    "statusPending": "PENDING",
+    "statusOtsReady": "OTS READY"
+  },
+  "nav": {
+    "overview": "Overview",
+    "draft": "Draft",
+    "match": "Match",
+    "roster": "Roster",
+    "alerts": "Alerts",
+    "standings": "Standings",
+    "trades": "Trades",
+    "governance": "Governance"
+  },
+  "ticker": {
+    "windowLabel": "REG M-D WINDOW",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "NEXT OTS LOCK",
+    "formatLabel": "VGC DOUBLES · LVL 50 · MEGA"
+  },
+  "theme": {
+    "switchToLight": "Broadcast Light",
+    "switchToDark": "Broadcast Dark",
+    "toggleLabel": "Toggle color theme"
+  },
+  "locale": {
+    "selectorLabel": "Select language"
+  },
+  "dashboard": {
+    "title": "Arena Command Desk",
+    "subtitle": "Pokémon Champions Regulation Set M-D · Open Team Sheets Enabled",
+    "liveDraftCta": "Enter Draft Room",
+    "openMatchesCta": "View Match Schedule",
+    "poolHeading": "Featured Regulation Set M-D Pool",
+    "poolSubheading": "Competitive staples with live point valuations and Mega Evolution slots",
+    "bracketHeading": "Playoff Bracket Preview",
+    "bracketSubheading": "Top 4 Seeded Championship Series (Best of 3)",
+    "governanceHeading": "Governance & Integrity Status",
+    "rlsStatusTitle": "Playing-Commissioner Blindness",
+    "rlsStatusBody": "Draft queues, unrevealed OTS sheets, and draft trades are strictly sealed via PostgreSQL RLS.",
+    "lockStatusTitle": "Ruleset Immutability Lock",
+    "lockStatusBody": "Mid-season config mutations require a signed governance amendment recorded in the append-only audit log.",
+    "seedLabel": "SEED",
+    "costLabel": "COST",
+    "abilityLabel": "Ability",
+    "itemLabel": "Held Item",
+    "moveLabel": "Signature Move"
+  },
+  "auth": {
+    "title": "Coach Authentication",
+    "subtitle": "Sign in or link your competitive accounts to join leagues, submit Open Team Sheets, and sync match schedules.",
+    "googleCta": "Continue with Google",
+    "discordCta": "Continue with Discord",
+    "linkGoogleCta": "Link Google Account",
+    "linkDiscordCta": "Link Discord Account",
+    "linkedStatus": "Account Connected",
+    "emailLabel": "Email Address",
+    "passwordLabel": "Password",
+    "emailCta": "Sign In with Email",
+    "oauthDivider": "Or sign in with email",
+    "backToArena": "Return to Arena Desk",
+    "authError": "Authentication could not be completed. Please try again."
+  },
+  "footer": {
+    "disclaimer": "Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc., and GAME FREAK inc. PokeDraft League Manager is an independent, non-commercial competitive community tool not affiliated with or endorsed by The Pokémon Company."
+  },
+  "qa": {
+    "drawerTitle": "Staging QA Harness",
+    "badge": "STAGING ONLY",
+    "spawnHeading": "Spawn Bot Coaches",
+    "impersonateHeading": "Real-JWT Role Impersonation",
+    "timeTravelHeading": "Match Clock Time-Travel",
+    "resetHeading": "Environment Reset",
+    "resetCta": "Purge Staging Data"
+  },
+  "entities": {
+    "speciesIncineroar": "Incineroar",
+    "speciesCharizardMegaY": "Charizard-Mega-Y",
+    "speciesRillaboom": "Rillaboom",
+    "speciesMetagrossMega": "Metagross-Mega",
+    "abilityIntimidate": "Intimidate",
+    "abilityDrought": "Drought",
+    "abilityGrassySurge": "Grassy Surge",
+    "abilityToughClaws": "Tough Claws",
+    "moveFakeOut": "Fake Out",
+    "moveHeatWave": "Heat Wave",
+    "moveGrassyGlide": "Grassy Glide",
+    "moveProtect": "Protect",
+    "itemSafetyGoggles": "Safety Goggles",
+    "itemCharizarditeY": "Charizardite Y",
+    "itemAssaultVest": "Assault Vest",
+    "itemMetagrossite": "Metagrossite"
+  }
+}

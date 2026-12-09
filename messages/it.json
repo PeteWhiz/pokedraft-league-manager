@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "REGIA ARENA",
+    "regulationBadge": "Champions Reg Set M-D",
+    "signIn": "Accedi",
+    "signOut": "Esci",
+    "collapseRail": "Comprimi barra laterale",
+    "expandRail": "Espandi barra laterale",
+    "liveStatus": "LIVE",
+    "pts": "PTI",
+    "statusConfirmed": "CONFERMATO",
+    "statusPending": "IN ATTESA",
+    "statusOtsReady": "OTS PRONTA"
+  },
+  "nav": {
+    "overview": "Panoramica",
+    "draft": "Draft",
+    "match": "Incontro",
+    "roster": "Rosa",
+    "alerts": "Avvisi",
+    "standings": "Classifica",
+    "trades": "Scambi",
+    "governance": "Governance"
+  },
+  "ticker": {
+    "windowLabel": "FINESTRA REG M-D",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "PROSSIMO BLOCCO OTS",
+    "formatLabel": "VGC DOPPIO · LV 50 · MEGA"
+  },
+  "theme": {
+    "switchToLight": "Tema Chiaro",
+    "switchToDark": "Tema Scuro",
+    "toggleLabel": "Cambia tema colore"
+  },
+  "locale": {
+    "selectorLabel": "Seleziona lingua"
+  },
+  "dashboard": {
+    "title": "Plancia di Comando Arena",
+    "subtitle": "Pokémon Champions Regulation Set M-D · Open Team Sheets attivo",
+    "liveDraftCta": "Entra nella sala Draft",
+    "openMatchesCta": "Vedi calendario incontri",
+    "poolHeading": "Pool in evidenza Regulation Set M-D",
+    "poolSubheading": "Specie competitive con costo in punti e slot Megaevoluzione",
+    "bracketHeading": "Anteprima Tabellone Playoff",
+    "bracketSubheading": "Serie Finale Top 4 (Al meglio delle 3)",
+    "governanceHeading": "Stato di Governance e Integrità",
+    "rlsStatusTitle": "Cecità del Commissario Giocatore",
+    "rlsStatusBody": "Code draft, fogli OTS sigillati e bozze di scambio restano privati tramite PostgreSQL RLS.",
+    "lockStatusTitle": "Blocco di Immutabilità del Regolamento",
+    "lockStatusBody": "Modifiche a stagione in corso richiedono un emendamento firmato registrato nel registro di audit.",
+    "seedLabel": "TESTA",
+    "costLabel": "COSTO",
+    "abilityLabel": "Abilità",
+    "itemLabel": "Strumento",
+    "moveLabel": "Mossa chiave"
+  },
+  "auth": {
+    "title": "Autenticazione Allenatore",
+    "subtitle": "Accedi o collega i tuoi account per partecipare alle leghe, inviare OTS e sincronizzare gli incontri.",
+    "googleCta": "Continua con Google",
+    "discordCta": "Continua con Discord",
+    "linkGoogleCta": "Collega account Google",
+    "linkDiscordCta": "Collega account Discord",
+    "linkedStatus": "Account collegato",
+    "emailLabel": "Indirizzo email",
+    "passwordLabel": "Password",
+    "emailCta": "Accedi con email",
+    "oauthDivider": "Oppure accedi con email",
+    "backToArena": "Torna alla Plancia Arena",
+    "authError": "Impossibile completare l'autenticazione. Riprova."
+  },
+  "footer": {
+    "disclaimer": "Pokémon e i nomi dei personaggi Pokémon sono marchi registrati di Nintendo, Creatures Inc. e GAME FREAK inc. PokeDraft League Manager è uno strumento comunitario indipendente e non commerciale non affiliato a The Pokémon Company."
+  },
+  "qa": {
+    "drawerTitle": "Pannello QA di Staging",
+    "badge": "SOLO STAGING",
+    "spawnHeading": "Genera allenatori bot",
+    "impersonateHeading": "Impersonazione ruolo con JWT reale",
+    "timeTravelHeading": "Spostamento orario incontri",
+    "resetHeading": "Ripristino ambiente",
+    "resetCta": "Ripulisci dati staging"
+  },
+  "entities": {
+    "speciesIncineroar": "Incineroar",
+    "speciesCharizardMegaY": "MegaCharizard Y",
+    "speciesRillaboom": "Rillaboom",
+    "speciesMetagrossMega": "MegaMetagross",
+    "abilityIntimidate": "Prepotenza",
+    "abilityDrought": "Siccità",
+    "abilityGrassySurge": "Erbogenesi",
+    "abilityToughClaws": "Unghiedure",
+    "moveFakeOut": "Bruciapelo",
+    "moveHeatWave": "Ondacalda",
+    "moveGrassyGlide": "Erboscivolata",
+    "moveProtect": "Protezione",
+    "itemSafetyGoggles": "Visierprotettiva",
+    "itemCharizarditeY": "Charizardite Y",
+    "itemAssaultVest": "Corpetto Assalto",
+    "itemMetagrossite": "Metagrossite"
+  }
+}

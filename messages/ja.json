@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "アリーナ中継",
+    "regulationBadge": "Champions レギュレーション M-D",
+    "signIn": "サインイン",
+    "signOut": "サインアウト",
+    "collapseRail": "ナビゲーションを折りたたむ",
+    "expandRail": "ナビゲーションを展開",
+    "liveStatus": "ライブ",
+    "pts": "PTS",
+    "statusConfirmed": "確定",
+    "statusPending": "保留中",
+    "statusOtsReady": "OTS完了"
+  },
+  "nav": {
+    "overview": "概要",
+    "draft": "ドラフト",
+    "match": "対戦",
+    "roster": "ロスター",
+    "alerts": "通知",
+    "standings": "順位表",
+    "trades": "トレード",
+    "governance": "ガバナンス"
+  },
+  "ticker": {
+    "windowLabel": "レギュレーション M-D 期間",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "次回OTS締切",
+    "formatLabel": "VGC ダブル · Lv.50 · メガシンカ"
+  },
+  "theme": {
+    "switchToLight": "ライトモード",
+    "switchToDark": "ダークモード",
+    "toggleLabel": "テーマを切り替え"
+  },
+  "locale": {
+    "selectorLabel": "言語を選択"
+  },
+  "dashboard": {
+    "title": "アリーナ司令デスク",
+    "subtitle": "Pokémon Champions レギュレーション M-D · オープンチームシート有効",
+    "liveDraftCta": "ドラフトルームへ",
+    "openMatchesCta": "対戦スケジュールを見る",
+    "poolHeading": "レギュレーション M-D 注目プール",
+    "poolSubheading": "ポイントコストとメガシンカ枠を備えた主要競技ポケモン",
+    "bracketHeading": "プレーオフ・ブラケット予想",
+    "bracketSubheading": "上位4名チャンピオンシップシリーズ (BO3)",
+    "governanceHeading": "ガバナンスと公平性ステータス",
+    "rlsStatusTitle": "プレイ中コミッショナーの非公開保護",
+    "rlsStatusBody": "ドラフトキュー、未公開OTS、下書きトレードはPostgreSQL RLSで厳格に保護されています。",
+    "lockStatusTitle": "ルールセット不変ロック",
+    "lockStatusBody": "シーズン途中の設定変更には全員署名のガバナンス修正と監査ログ記録が必要です。",
+    "seedLabel": "シード",
+    "costLabel": "コスト",
+    "abilityLabel": "特性",
+    "itemLabel": "持ち物",
+    "moveLabel": "主力わざ"
+  },
+  "auth": {
+    "title": "コーチ認証",
+    "subtitle": "リーグ参加、OTS提出、試合日程同期のためにアカウントでサインインまたは連携してください。",
+    "googleCta": "Googleで続行",
+    "discordCta": "Discordで続行",
+    "linkGoogleCta": "Googleアカウントを連携",
+    "linkDiscordCta": "Discordアカウントを連携",
+    "linkedStatus": "連携済み",
+    "emailLabel": "メールアドレス",
+    "passwordLabel": "パスワード",
+    "emailCta": "メールでサインイン",
+    "oauthDivider": "またはメールでサインイン",
+    "backToArena": "アリーナデスクへ戻る",
+    "authError": "認証を完了できませんでした。もう一度お試しください。"
+  },
+  "footer": {
+    "disclaimer": "ポケモンおよびポケモンのキャラクター名は任天堂・クリーチャーズ・ゲームフリークの登録商標です。PokeDraft League Managerは株式会社ポケモンと提携・公認されていない独立した非営利コミュニティツールです。"
+  },
+  "qa": {
+    "drawerTitle": "ステージングQAハーネス",
+    "badge": "ステージング専用",
+    "spawnHeading": "ボットコーチ生成",
+    "impersonateHeading": "実JWTロール切替",
+    "timeTravelHeading": "対戦時計タイムトラベル",
+    "resetHeading": "環境リセット",
+    "resetCta": "ステージングデータを消去"
+  },
+  "entities": {
+    "speciesIncineroar": "ガオガエン",
+    "speciesCharizardMegaY": "メガリザードンY",
+    "speciesRillaboom": "ゴリランダー",
+    "speciesMetagrossMega": "メガメタグロス",
+    "abilityIntimidate": "いかく",
+    "abilityDrought": "ひでり",
+    "abilityGrassySurge": "グラスメイカー",
+    "abilityToughClaws": "かたいツメ",
+    "moveFakeOut": "ねこだまし",
+    "moveHeatWave": "ねっぷう",
+    "moveGrassyGlide": "グラススライダー",
+    "moveProtect": "まもる",
+    "itemSafetyGoggles": "ぼうじんゴーグル",
+    "itemCharizarditeY": "リザードナイトY",
+    "itemAssaultVest": "とつげきチョッキ",
+    "itemMetagrossite": "メタグロスナイト"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "竞技场直播台",
+    "regulationBadge": "Champions 规则 M-D",
+    "signIn": "登录",
+    "signOut": "退出登录",
+    "collapseRail": "收起侧边栏",
+    "expandRail": "展开侧边栏",
+    "liveStatus": "进行中",
+    "pts": "分",
+    "statusConfirmed": "已确认",
+    "statusPending": "待确认",
+    "statusOtsReady": "OTS就绪"
+  },
+  "nav": {
+    "overview": "总览",
+    "draft": "选秀",
+    "match": "对战",
+    "roster": "阵容",
+    "alerts": "提醒",
+    "standings": "积分榜",
+    "trades": "交易",
+    "governance": "治理"
+  },
+  "ticker": {
+    "windowLabel": "规则 M-D 周期",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "下次 OTS 锁定",
+    "formatLabel": "VGC 双打 · 50级 · 超级进化"
+  },
+  "theme": {
+    "switchToLight": "浅色模式",
+    "switchToDark": "深色模式",
+    "toggleLabel": "切换配色主题"
+  },
+  "locale": {
+    "selectorLabel": "选择语言"
+  },
+  "dashboard": {
+    "title": "竞技场指挥台",
+    "subtitle": "Pokémon Champions 规则 M-D · 已启用公开队伍表 (OTS)",
+    "liveDraftCta": "进入选秀大厅",
+    "openMatchesCta": "查看赛程表",
+    "poolHeading": "规则 M-D 核心池预览",
+    "poolSubheading": "含积分定价与超级进化名额的热门竞技宝可梦",
+    "bracketHeading": "季后赛对阵预览",
+    "bracketSubheading": "四强冠军系列赛 (三局两胜)",
+    "governanceHeading": "治理与公平性状态",
+    "rlsStatusTitle": "参赛专员盲视隔离",
+    "rlsStatusBody": "选秀队列、未公开队伍表及草稿交易均通过 PostgreSQL RLS 严格隔离。",
+    "lockStatusTitle": "规则集不可变锁",
+    "lockStatusBody": "赛季中修改配置须经全体教练签署治理修正案并写入只追加审计日志。",
+    "seedLabel": "种子",
+    "costLabel": "积分",
+    "abilityLabel": "特性",
+    "itemLabel": "携带道具",
+    "moveLabel": "核心招式"
+  },
+  "auth": {
+    "title": "教练身份认证",
+    "subtitle": "登录或关联您的竞技账号以加入联赛、提交公开队伍表并同步赛程。",
+    "googleCta": "使用 Google 继续",
+    "discordCta": "使用 Discord 继续",
+    "linkGoogleCta": "关联 Google 账号",
+    "linkDiscordCta": "关联 Discord 账号",
+    "linkedStatus": "账号已连接",
+    "emailLabel": "电子邮箱",
+    "passwordLabel": "密码",
+    "emailCta": "使用邮箱登录",
+    "oauthDivider": "或使用邮箱登录",
+    "backToArena": "返回竞技场指挥台",
+    "authError": "无法完成身份验证，请重试。"
+  },
+  "footer": {
+    "disclaimer": "宝可梦及宝可梦角色名称为 Nintendo、Creatures Inc. 及 GAME FREAK inc. 的注册商标。PokeDraft League Manager 为独立的非商业社区工具，与 The Pokémon Company 无任何隶属或授权关系。"
+  },
+  "qa": {
+    "drawerTitle": "预发布 QA 测试台",
+    "badge": "仅限预发布",
+    "spawnHeading": "生成机器人教练",
+    "impersonateHeading": "真实 JWT 角色切换",
+    "timeTravelHeading": "比赛时钟时间偏移",
+    "resetHeading": "重置环境",
+    "resetCta": "清除测试数据"
+  },
+  "entities": {
+    "speciesIncineroar": "炽焰咆哮虎",
+    "speciesCharizardMegaY": "超级喷火龙Y",
+    "speciesRillaboom": "轰擂金刚猩",
+    "speciesMetagrossMega": "超级巨金怪",
+    "abilityIntimidate": "威吓",
+    "abilityDrought": "日照",
+    "abilityGrassySurge": "青草制造者",
+    "abilityToughClaws": "硬爪",
+    "moveFakeOut": "击掌奇袭",
+    "moveHeatWave": "热风",
+    "moveGrassyGlide": "青草滑梯",
+    "moveProtect": "守住",
+    "itemSafetyGoggles": "防尘护目镜",
+    "itemCharizarditeY": "喷火龙进化石Y",
+    "itemAssaultVest": "突击背心",
+    "itemMetagrossite": "巨金怪进化石"
+  }
+}

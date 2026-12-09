@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Arena Broadcast Semantic Surfaces */
+  --color-background: var(--arena-canvas);
+  --color-foreground: var(--arena-text);
+  --color-card: var(--arena-surface-1);
+  --color-card-foreground: var(--arena-text);
+  --color-popover: var(--arena-surface-1);
+  --color-popover-foreground: var(--arena-text);
+  --color-secondary: var(--arena-surface-2);
+  --color-secondary-foreground: var(--arena-text);
+  --color-muted: var(--arena-surface-2);
+  --color-muted-foreground: var(--arena-text-muted);
+  --color-accent: var(--arena-surface-2);
+  --color-accent-foreground: var(--arena-text);
+  --color-border: var(--arena-border);
+  --color-input: var(--arena-border);
+  --color-ring: var(--accent-blue);
+
+  /* Immutable Semantic Accents */
+  --color-primary: var(--accent-crimson);
+  --color-primary-foreground: #ffffff;
+  --color-destructive: var(--accent-crimson);
+  --color-crimson: var(--accent-crimson);
+  --color-gold: var(--accent-gold);
+  --color-emerald: var(--accent-emerald);
+  --color-amber: var(--accent-amber);
+  --color-info: var(--accent-blue);
+  --color-league-accent: var(--league-accent);
+
+  /* Sidebar / Left Navigation Rail */
+  --color-sidebar: var(--arena-surface-1);
+  --color-sidebar-foreground: var(--arena-text);
+  --color-sidebar-border: var(--arena-border);
+  --color-sidebar-accent: var(--arena-surface-2);
+  --color-sidebar-accent-foreground: var(--arena-text);
+  --color-sidebar-primary: var(--league-accent);
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-ring: var(--accent-blue);
+
+  /* Typography */
+  --font-heading: var(--font-barlow-condensed), "Barlow Condensed", sans-serif;
+  --font-sans: var(--font-inter), "Inter", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+
+  /* Strict Arena Broadcast Radii: 4px controls, 6px panels */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  --radius-4xl: 6px;
+}
+
+/* Broadcast Light Palette */
+:root {
+  --arena-canvas: #f5f7fa;
+  --arena-surface-1: #ffffff;
+  --arena-surface-2: #edf1f7;
+  --arena-border: #dce2ec;
+  --arena-text: #0b0d12;
+  --arena-text-muted: #475569;
+
+  /* Immutable Semantic Accents */
+  --accent-crimson: #d92d3a;
+  --accent-gold: #e5a93b;
+  --accent-emerald: #16a34a;
+  --accent-amber: #d97706;
+  --accent-blue: #2563eb;
+
+  /* WCAG AA Clamped League Accent (restricted to 3 approved slots) */
+  --league-accent-light: #c81e2b;
+  --league-accent-dark: #ef4b57;
+  --league-accent: var(--league-accent-light);
+
+  --radius: 6px;
+}
+
+/* Broadcast Dark Palette (Primary Canvas) */
+.dark {
+  --arena-canvas: #0b0d12;
+  --arena-surface-1: #131720;
+  --arena-surface-2: #1a202c;
+  --arena-border: #242b38;
+  --arena-text: #f5f7fa;
+  --arena-text-muted: #94a3b8;
+
+  --league-accent: var(--league-accent-dark);
+}
+
+@layer base {
+  * {
+    border-color: var(--arena-border);
+    outline-color: var(--accent-blue);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--arena-canvas);
+    color: var(--arena-text);
+  }
+
+  body {
+    background-color: var(--arena-canvas);
+    color: var(--arena-text);
+    overflow-x: hidden;
+  }
+}
+
+.font-broadcast-heading {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.font-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

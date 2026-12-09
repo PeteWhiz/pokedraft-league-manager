@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "DIFFUSION ARÈNE",
+    "regulationBadge": "Champions Reg Set M-D",
+    "signIn": "Connexion",
+    "signOut": "Déconnexion",
+    "collapseRail": "Réduire la barre latérale",
+    "expandRail": "Déployer la barre latérale",
+    "liveStatus": "EN DIRECT",
+    "pts": "PTS",
+    "statusConfirmed": "CONFIRMÉ",
+    "statusPending": "EN ATTENTE",
+    "statusOtsReady": "OTS PRÊTE"
+  },
+  "nav": {
+    "overview": "Aperçu",
+    "draft": "Draft",
+    "match": "Match",
+    "roster": "Effectif",
+    "alerts": "Alertes",
+    "standings": "Classement",
+    "trades": "Échanges",
+    "governance": "Gouvernance"
+  },
+  "ticker": {
+    "windowLabel": "FENÊTRE REG M-D",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "PROCHAIN VERROUILLAGE OTS",
+    "formatLabel": "VGC DUO · NIV 50 · MÉGA"
+  },
+  "theme": {
+    "switchToLight": "Mode Clair",
+    "switchToDark": "Mode Sombre",
+    "toggleLabel": "Changer de thème"
+  },
+  "locale": {
+    "selectorLabel": "Choisir la langue"
+  },
+  "dashboard": {
+    "title": "Poste de Contrôle Arène",
+    "subtitle": "Pokémon Champions Regulation Set M-D · Open Team Sheets activé",
+    "liveDraftCta": "Rejoindre la salle de Draft",
+    "openMatchesCta": "Voir le calendrier des matchs",
+    "poolHeading": "Sélection Regulation Set M-D",
+    "poolSubheading": "Incontournables compétitifs avec coûts en points et emplacements Méga-Évolution",
+    "bracketHeading": "Aperçu de l'arbre des Playoffs",
+    "bracketSubheading": "Série finale Top 4 (Meilleur des 3)",
+    "governanceHeading": "Statut de gouvernance et d'intégrité",
+    "rlsStatusTitle": "Cécité du commissaire joueur",
+    "rlsStatusBody": "Files de draft, fiches OTS scellées et brouillons d'échanges sont isolés par PostgreSQL RLS.",
+    "lockStatusTitle": "Verrou d'immuabilité du règlement",
+    "lockStatusBody": "Toute modification en cours de saison exige un amendement unanime consigné dans le journal d'audit.",
+    "seedLabel": "TÊTE",
+    "costLabel": "COÛT",
+    "abilityLabel": "Talent",
+    "itemLabel": "Objet tenu",
+    "moveLabel": "Capacité clé"
+  },
+  "auth": {
+    "title": "Authentification Coach",
+    "subtitle": "Connectez-vous ou liez vos comptes pour rejoindre des ligues, soumettre vos OTS et synchroniser vos matchs.",
+    "googleCta": "Continuer avec Google",
+    "discordCta": "Continuer avec Discord",
+    "linkGoogleCta": "Lier un compte Google",
+    "linkDiscordCta": "Lier un compte Discord",
+    "linkedStatus": "Compte connecté",
+    "emailLabel": "Adresse e-mail",
+    "passwordLabel": "Mot de passe",
+    "emailCta": "Se connecter par e-mail",
+    "oauthDivider": "Ou se connecter par e-mail",
+    "backToArena": "Retour au Poste Arène",
+    "authError": "Impossible de terminer l'authentification. Veuillez réessayer."
+  },
+  "footer": {
+    "disclaimer": "Pokémon et les noms des personnages Pokémon sont des marques déposées de Nintendo, Creatures Inc. et GAME FREAK inc. PokeDraft League Manager est un outil communautaire indépendant et non commercial, non affilié à The Pokémon Company."
+  },
+  "qa": {
+    "drawerTitle": "Harnais QA de Staging",
+    "badge": "STAGING UNIQUEMENT",
+    "spawnHeading": "Générer des coachs bots",
+    "impersonateHeading": "Usurpation de rôle JWT réel",
+    "timeTravelHeading": "Décalage d'horloge de match",
+    "resetHeading": "Réinitialiser l'environnement",
+    "resetCta": "Purger les données staging"
+  },
+  "entities": {
+    "speciesIncineroar": "Félinferno",
+    "speciesCharizardMegaY": "Méga-Dracaufeu Y",
+    "speciesRillaboom": "Gorythmic",
+    "speciesMetagrossMega": "Méga-Métalosse",
+    "abilityIntimidate": "Intimidation",
+    "abilityDrought": "Sécheresse",
+    "abilityGrassySurge": "Créa-Herbe",
+    "abilityToughClaws": "Griffe Dure",
+    "moveFakeOut": "Bluff",
+    "moveHeatWave": "Canicule",
+    "moveGrassyGlide": "Gliss'Herbe",
+    "moveProtect": "Abri",
+    "itemSafetyGoggles": "Lunettes Filtre",
+    "itemCharizarditeY": "Dracaufite Y",
+    "itemAssaultVest": "Veste de Combat",
+    "itemMetagrossite": "Métalossite"
+  }
+}

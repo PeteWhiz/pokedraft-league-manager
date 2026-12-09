@@ -1,0 +1,106 @@
+{
+  "common": {
+    "brandShort": "PDLM",
+    "brandFull": "PokeDraft League Manager",
+    "broadcastTag": "EMISIÓN DE ARENA",
+    "regulationBadge": "Champions Reg Set M-D",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "collapseRail": "Contraer menú lateral",
+    "expandRail": "Expandir menú lateral",
+    "liveStatus": "EN DIRECTO",
+    "pts": "PTS",
+    "statusConfirmed": "CONFIRMADO",
+    "statusPending": "PENDIENTE",
+    "statusOtsReady": "OTS LISTA"
+  },
+  "nav": {
+    "overview": "Resumen",
+    "draft": "Draft",
+    "match": "Combate",
+    "roster": "Plantilla",
+    "alerts": "Alertas",
+    "standings": "Clasificación",
+    "trades": "Intercambios",
+    "governance": "Gobernanza"
+  },
+  "ticker": {
+    "windowLabel": "VENTANA REG M-D",
+    "windowDates": "2026-12-02 — 2027-03-03",
+    "nextOtsLock": "PRÓXIMO CIERRE OTS",
+    "formatLabel": "VGC DOBLES · NV 50 · MEGA"
+  },
+  "theme": {
+    "switchToLight": "Modo Claro",
+    "switchToDark": "Modo Oscuro",
+    "toggleLabel": "Cambiar tema de color"
+  },
+  "locale": {
+    "selectorLabel": "Seleccionar idioma"
+  },
+  "dashboard": {
+    "title": "Centro de Mando de Arena",
+    "subtitle": "Pokémon Champions Regulation Set M-D · Open Team Sheets activado",
+    "liveDraftCta": "Entrar a la sala de Draft",
+    "openMatchesCta": "Ver calendario de combates",
+    "poolHeading": "Selección destacada Regulation Set M-D",
+    "poolSubheading": "Especies competitivas con valoración por puntos y ranuras de Megaevolución",
+    "bracketHeading": "Vista previa del cuadro de Playoffs",
+    "bracketSubheading": "Serie de Campeonato Top 4 (Al mejor de 3)",
+    "governanceHeading": "Estado de gobernanza e integridad",
+    "rlsStatusTitle": "Ceguera del comisionado jugador",
+    "rlsStatusBody": "Colas de draft, hojas OTS sin revelar y borradores de intercambio permanecen sellados por PostgreSQL RLS.",
+    "lockStatusTitle": "Bloqueo de inmutabilidad de reglas",
+    "lockStatusBody": "Cualquier cambio a mitad de temporada requiere una enmienda unánime registrada en la auditoría.",
+    "seedLabel": "CABEZA",
+    "costLabel": "COSTE",
+    "abilityLabel": "Habilidad",
+    "itemLabel": "Objeto",
+    "moveLabel": "Movimiento clave"
+  },
+  "auth": {
+    "title": "Autenticación de Entrenador",
+    "subtitle": "Inicia sesión o vincula tus cuentas para unirte a ligas, enviar Open Team Sheets y sincronizar combates.",
+    "googleCta": "Continuar con Google",
+    "discordCta": "Continuar con Discord",
+    "linkGoogleCta": "Vincular cuenta de Google",
+    "linkDiscordCta": "Vincular cuenta de Discord",
+    "linkedStatus": "Cuenta vinculada",
+    "emailLabel": "Correo electrónico",
+    "passwordLabel": "Contraseña",
+    "emailCta": "Iniciar sesión con correo",
+    "oauthDivider": "O iniciar sesión con correo",
+    "backToArena": "Volver al Centro de Arena",
+    "authError": "No se pudo completar la autenticación. Inténtalo de nuevo."
+  },
+  "footer": {
+    "disclaimer": "Pokémon y los nombres de los personajes de Pokémon son marcas registradas de Nintendo, Creatures Inc. y GAME FREAK inc. PokeDraft League Manager es una herramienta comunitaria independiente y sin ánimo de lucro no afiliada a The Pokémon Company."
+  },
+  "qa": {
+    "drawerTitle": "Panel QA de Staging",
+    "badge": "SOLO STAGING",
+    "spawnHeading": "Generar entrenadores bot",
+    "impersonateHeading": "Suplantación con JWT real",
+    "timeTravelHeading": "Salto temporal de combates",
+    "resetHeading": "Restablecer entorno",
+    "resetCta": "Purgar datos de staging"
+  },
+  "entities": {
+    "speciesIncineroar": "Incineroar",
+    "speciesCharizardMegaY": "Mega-Charizard Y",
+    "speciesRillaboom": "Rillaboom",
+    "speciesMetagrossMega": "Mega-Metagross",
+    "abilityIntimidate": "Intimidación",
+    "abilityDrought": "Sequía",
+    "abilityGrassySurge": "Herbogénesis",
+    "abilityToughClaws": "Garra Dura",
+    "moveFakeOut": "Sorpresa",
+    "moveHeatWave": "Onda Ígnea",
+    "moveGrassyGlide": "Fitoimpulso",
+    "moveProtect": "Protección",
+    "itemSafetyGoggles": "Gafa Protectora",
+    "itemCharizarditeY": "Charizardita Y",
+    "itemAssaultVest": "Chaleco Asalto",
+    "itemMetagrossite": "Metagrossita"
+  }
+}
