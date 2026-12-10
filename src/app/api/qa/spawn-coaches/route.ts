@@ -20,6 +20,7 @@ const spawnSchema = z.object({
   initDraftSession: z.boolean().optional().default(false),
   initMatchFixture: z.boolean().optional().default(false),
   initSeasonFixture: z.boolean().optional().default(false),
+  includeDressRehearsalExtras: z.boolean().optional().default(false),
 });
 
 export async function POST(request: NextRequest) {
@@ -45,8 +46,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { count, initDraftSession, initMatchFixture, initSeasonFixture } =
-    parsed.data;
+  const {
+    count,
+    initDraftSession,
+    initMatchFixture,
+    initSeasonFixture,
+    includeDressRehearsalExtras,
+  } = parsed.data;
   const leagueSlug = parsed.data.leagueSlug ?? QA_STAGING_LEAGUE_SLUG;
   const admin = createQaAdminClient();
 
@@ -204,8 +210,10 @@ export async function POST(request: NextRequest) {
             odd_coach_bye_handling: "rotate_bye_round",
           },
           schedule: {
-            schedule_format: "round_robin",
-            regular_season_rounds: 7,
+            schedule_format: includeDressRehearsalExtras
+              ? "swiss"
+              : "round_robin",
+            regular_season_rounds: includeDressRehearsalExtras ? 1 : 7,
             match_format: "bo3",
             playoff_qualifier_count: Math.min(4, count),
             play_in_bracket_enabled: false,
@@ -550,6 +558,8 @@ export async function POST(request: NextRequest) {
     completedMatchId: string;
     disputedMatchId: string;
     disputeId: string;
+    antiSkewMatchId?: string;
+    antiSkewDisputeId?: string;
     replacementUserId: string;
     replacementEmail: string;
     outgoingMemberId: string;
@@ -830,6 +840,68 @@ export async function POST(request: NextRequest) {
             .select("id")
             .single();
 
+          let antiSkewMatchId: string | undefined;
+          let antiSkewDisputeId: string | undefined;
+
+          if (includeDressRehearsalExtras) {
+            const bot5User = spawnedUsers.find(
+              (u) =>
+                u.isPlaying &&
+                u.id !== commUser.id &&
+                u.id !== coachAUser.id &&
+                u.id !== coachBUser.id &&
+                u.id !== bot4User.id
+            );
+            if (bot5User) {
+              const bot5MemberId = memberIdByUserId.get(bot5User.id);
+              if (bot5MemberId) {
+                await admin.from("matches").insert({
+                  league_id: leagueId,
+                  round_id: roundRow.id,
+                  coach_a_member_id: bot5MemberId,
+                  coach_b_member_id: null,
+                  is_bye: true,
+                  best_of: 3,
+                  status: "bye",
+                  winner_member_id: bot5MemberId,
+                  coach_a_games_won: 2,
+                  coach_b_games_won: 0,
+                  completed_at: new Date().toISOString(),
+                });
+              }
+            }
+
+            const { data: antiSkewMatch } = await admin
+              .from("matches")
+              .insert({
+                league_id: leagueId,
+                round_id: roundRow.id,
+                coach_a_member_id: coachAMemberId,
+                coach_b_member_id: bot4MemberId,
+                best_of: 3,
+                status: "disputed",
+              })
+              .select("id")
+              .single();
+
+            if (antiSkewMatch) {
+              antiSkewMatchId = antiSkewMatch.id;
+              const { data: antiSkewDispute } = await admin
+                .from("disputes")
+                .insert({
+                  league_id: leagueId,
+                  match_id: antiSkewMatch.id,
+                  opened_by_member_id: coachAMemberId,
+                  reason:
+                    "Scheduling no-show verified; requesting Anti-Skew Forfeit adjudication.",
+                  status: "open",
+                })
+                .select("id")
+                .single();
+              antiSkewDisputeId = antiSkewDispute?.id;
+            }
+          }
+
           if (reportableMatch && completedMatch && disputeRow) {
             seasonFixture = {
               roundId: roundRow.id,
@@ -837,6 +909,8 @@ export async function POST(request: NextRequest) {
               completedMatchId: completedMatch.id,
               disputedMatchId: disputedMatch.id,
               disputeId: disputeRow.id,
+              antiSkewMatchId,
+              antiSkewDisputeId,
               replacementUserId,
               replacementEmail,
               outgoingMemberId: bot4MemberId,

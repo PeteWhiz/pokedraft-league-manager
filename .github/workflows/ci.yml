@@ -1,0 +1,132 @@
+name: PDLM Continuous Integration & Release Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: pdlm-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-gates:
+    name: Typecheck, Lint, Unit, pgTAP & Full Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Gate 1 · TypeScript strict check
+        run: npm run typecheck
+
+      - name: Gate 2 · ESLint standard check
+        run: npm run lint
+
+      - name: Gate 3 · Vitest unit suites
+        run: npm run test:unit
+
+      - name: Start local Supabase stack
+        run: npx supabase start
+
+      - name: Export local Supabase env & apply migrations + seed
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_QA_HARNESS_ENABLED=true"
+            echo "QA_SANDBOX_INTEGRATIONS=true"
+          } >> "$GITHUB_ENV"
+          npx supabase db reset
+
+      - name: Gate 4 · pgTAP database security & governance suite
+        run: npx supabase test db
+
+      - name: Install Playwright Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Gate 5 · Full Playwright E2E & Solo Dress Rehearsal
+        env:
+          CI: "true"
+        run: npx playwright test
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: npx supabase stop || true
+
+  production-qa-kill-switch:
+    name: Production QA Kill-Switch Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle with QA Harness disabled
+        env:
+          NODE_ENV: production
+          VERCEL_ENV: production
+          NEXT_PUBLIC_QA_HARNESS_ENABLED: "false"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_production_verify
+        run: npm run build
+
+      - name: Assert all /api/qa/* endpoints return HTTP 404 in production
+        env:
+          NODE_ENV: production
+          VERCEL_ENV: production
+          NEXT_PUBLIC_QA_HARNESS_ENABLED: "false"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_production_verify
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3001 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://127.0.0.1:3001/en; then
+              break
+            fi
+            sleep 1
+          done
+
+          for endpoint in spawn-coaches auth-switch time-travel reset process-draft-timeouts; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+              -H "Content-Type: application/json" \
+              -d '{}' \
+              "http://127.0.0.1:3001/api/qa/${endpoint}")
+            echo "/api/qa/${endpoint} -> HTTP ${STATUS}"
+            if [ "$STATUS" != "404" ]; then
+              echo "FAIL: Expected HTTP 404 for /api/qa/${endpoint}, got ${STATUS}"
+              exit 1
+            fi
+          done
