@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Layers, Lock, ShieldCheck, ShieldOff, Swords } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CheckCircle2,
+  Gavel,
+  Layers,
+  Lock,
+  ShieldCheck,
+  ShieldOff,
+  Swords,
+  Trophy,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { attemptMutateLockedConfigAction } from "@/app/[locale]/(desktop)/leagues/new/actions";
@@ -148,6 +158,30 @@ export function LockedLeaguePanel({
             >
               <Swords className="size-4" aria-hidden="true" />
               Matchup Hub
+            </Link>
+            <Link
+              href={`/leagues/${league.id}/standings`}
+              data-testid="enter-standings-link"
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-border bg-secondary px-3 text-xs font-semibold text-foreground transition-colors duration-150 ease-out hover:bg-background"
+            >
+              <Trophy className="size-4" aria-hidden="true" />
+              Standings
+            </Link>
+            <Link
+              href={`/leagues/${league.id}/trades`}
+              data-testid="enter-trades-link"
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-border bg-secondary px-3 text-xs font-semibold text-foreground transition-colors duration-150 ease-out hover:bg-background"
+            >
+              <ArrowLeftRight className="size-4" aria-hidden="true" />
+              Trades &amp; Waivers
+            </Link>
+            <Link
+              href={`/leagues/${league.id}/governance`}
+              data-testid="enter-governance-link"
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-border bg-secondary px-3 text-xs font-semibold text-foreground transition-colors duration-150 ease-out hover:bg-background"
+            >
+              <Gavel className="size-4" aria-hidden="true" />
+              Governance
             </Link>
             <Button
               type="button"

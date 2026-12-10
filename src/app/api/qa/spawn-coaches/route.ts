@@ -19,6 +19,7 @@ const spawnSchema = z.object({
   leagueSlug: z.string().min(3).max(64).optional(),
   initDraftSession: z.boolean().optional().default(false),
   initMatchFixture: z.boolean().optional().default(false),
+  initSeasonFixture: z.boolean().optional().default(false),
 });
 
 export async function POST(request: NextRequest) {
@@ -44,7 +45,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { count, initDraftSession, initMatchFixture } = parsed.data;
+  const { count, initDraftSession, initMatchFixture, initSeasonFixture } =
+    parsed.data;
   const leagueSlug = parsed.data.leagueSlug ?? QA_STAGING_LEAGUE_SLUG;
   const admin = createQaAdminClient();
 
@@ -200,6 +202,34 @@ export async function POST(request: NextRequest) {
             chess_bank_timer_seconds: 600,
             timeout_fallback_behavior: "auto_queue_then_bpa",
             odd_coach_bye_handling: "rotate_bye_round",
+          },
+          schedule: {
+            schedule_format: "round_robin",
+            regular_season_rounds: 7,
+            match_format: "bo3",
+            playoff_qualifier_count: Math.min(4, count),
+            play_in_bracket_enabled: false,
+          },
+          scoring: {
+            scoring_model: "weighted_bo3",
+            tiebreaker_cascade: [
+              "game_diff",
+              "h2h",
+              "swiss_owp",
+              "swiss_oowp",
+              "ko_diff",
+              "play_in",
+            ],
+            three_way_h2h_mini_league: true,
+            swiss_owp_exclude_byes: true,
+            indirect_ko_attribution: true,
+          },
+          governance: {
+            waiver_system: "fab",
+            fab_budget: 100,
+            trade_deadline_round: 5,
+            mid_season_drop_add_limit: 3,
+            is_playing_commissioner: true,
           },
         },
         ruleset_hash: `qa-staging-${count}`,
@@ -514,6 +544,309 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let seasonFixture: {
+    roundId: string;
+    reportableMatchId: string;
+    completedMatchId: string;
+    disputedMatchId: string;
+    disputeId: string;
+    replacementUserId: string;
+    replacementEmail: string;
+    outgoingMemberId: string;
+  } | null = null;
+
+  if (initSeasonFixture) {
+    const memberIdByUserId = new Map(
+      upsertedMembers.map((m) => [m.user_id, m.id])
+    );
+    const commUser = spawnedUsers.find(
+      (u) => u.role === "playing_commissioner"
+    );
+    const coachAUser = spawnedUsers.find((u) => u.role === "coach_a");
+    const coachBUser = spawnedUsers.find((u) => u.role === "coach_b");
+    const bot4User =
+      spawnedUsers.find(
+        (u) =>
+          u.isPlaying &&
+          u.id !== commUser?.id &&
+          u.id !== coachAUser?.id &&
+          u.id !== coachBUser?.id
+      ) ?? spawnedUsers[spawnedUsers.length - 1];
+
+    // Ensure an unattached replacement profile exists for Orphaned Roster Transfer QA
+    const replacementEmail = "qa_replacement@pdlm.local";
+    let replacementUserId = existingByEmail.get(replacementEmail);
+    if (!replacementUserId) {
+      const { data: repCreated } = await admin.auth.admin.createUser({
+        email: replacementEmail,
+        password: QA_BOT_PASSWORD,
+        email_confirm: true,
+        user_metadata: { display_name: "Replacement Coach QA", qa_bot: true },
+      });
+      replacementUserId = repCreated.user?.id;
+    }
+    if (replacementUserId) {
+      await admin.from("profiles").upsert(
+        {
+          id: replacementUserId,
+          username: "qa_replacement",
+          display_name: "Replacement Coach QA",
+          is_platform_admin: false,
+        },
+        { onConflict: "id" }
+      );
+      await admin
+        .from("league_members")
+        .delete()
+        .eq("league_id", leagueId)
+        .eq("user_id", replacementUserId);
+    }
+
+    // Ensure snapshot exists for Trade & Waiver lookups
+    const { data: existingSnap } = await admin
+      .from("league_board_snapshots")
+      .select("id")
+      .eq("league_id", leagueId)
+      .maybeSingle();
+
+    if (!existingSnap) {
+      const { data: legalPoolRows } = await admin
+        .from("regulation_legal_pools")
+        .select(
+          "species_id, default_point_cost, default_tier, species_catalog ( id, slug, name_en, dex_number, is_mega, type_primary, type_secondary, base_stats, abilities, sprite_path )"
+        )
+        .eq("regulation_id", regulation.id)
+        .eq("is_legal", true)
+        .order("species_id", { ascending: true });
+
+      const snapshotEntries = (legalPoolRows ?? []).map((row) => {
+        const cat = Array.isArray(row.species_catalog)
+          ? row.species_catalog[0]
+          : row.species_catalog;
+        return {
+          species_id: row.species_id,
+          slug: cat?.slug ?? null,
+          name_en: cat?.name_en ?? null,
+          dex_number: cat?.dex_number ?? null,
+          point_cost: row.default_point_cost ?? 10,
+          tier_label: row.default_tier ?? "B",
+          is_mega: cat?.is_mega ?? false,
+          type_primary: cat?.type_primary ?? "Normal",
+          type_secondary: cat?.type_secondary ?? null,
+          base_stats: cat?.base_stats ?? {},
+          abilities: cat?.abilities ?? [],
+          sprite_path: cat?.sprite_path ?? null,
+        };
+      });
+      await admin.from("league_board_snapshots").insert({
+        league_id: leagueId,
+        snapshot_hash: sha256Hex(serializeCanonicalJson(snapshotEntries)),
+        economy_model: "point_budget",
+        budget_per_coach: 100,
+        entries: snapshotEntries,
+        created_by: creatorId,
+      });
+    }
+
+    if (commUser && coachAUser && coachBUser && bot4User && replacementUserId) {
+      const commMemberId = memberIdByUserId.get(commUser.id)!;
+      const coachAMemberId = memberIdByUserId.get(coachAUser.id)!;
+      const coachBMemberId = memberIdByUserId.get(coachBUser.id)!;
+      const bot4MemberId = memberIdByUserId.get(bot4User.id)!;
+
+      await admin.from("trades").delete().eq("league_id", leagueId);
+      await admin.from("waiver_claims").delete().eq("league_id", leagueId);
+      await admin.from("rosters").delete().eq("league_id", leagueId);
+      await admin.from("rounds").delete().eq("league_id", leagueId);
+
+      // Seed 4 distinct rosters using deterministic seed species 0001..0016
+      const rosterPlan: Array<{ memberId: string; speciesIds: string[] }> = [
+        {
+          memberId: commMemberId,
+          speciesIds: [
+            "30000000-0000-0000-0000-000000000001",
+            "30000000-0000-0000-0000-000000000003",
+            "30000000-0000-0000-0000-000000000004",
+            "30000000-0000-0000-0000-000000000015",
+          ],
+        },
+        {
+          memberId: coachBMemberId,
+          speciesIds: [
+            "30000000-0000-0000-0000-000000000002",
+            "30000000-0000-0000-0000-000000000007",
+            "30000000-0000-0000-0000-000000000008",
+            "30000000-0000-0000-0000-000000000017",
+          ],
+        },
+        {
+          memberId: coachAMemberId,
+          speciesIds: [
+            "30000000-0000-0000-0000-000000000005",
+            "30000000-0000-0000-0000-000000000006",
+            "30000000-0000-0000-0000-000000000009",
+            "30000000-0000-0000-0000-000000000016",
+          ],
+        },
+        {
+          memberId: bot4MemberId,
+          speciesIds: [
+            "30000000-0000-0000-0000-000000000010",
+            "30000000-0000-0000-0000-000000000011",
+            "30000000-0000-0000-0000-000000000012",
+            "30000000-0000-0000-0000-000000000018",
+          ],
+        },
+      ];
+
+      await admin.from("rosters").insert(
+        rosterPlan.flatMap((grp) =>
+          grp.speciesIds.map((spId) => ({
+            league_id: leagueId,
+            member_id: grp.memberId,
+            species_id: spId,
+            acquisition_source: "draft",
+            point_cost: 15,
+            is_active: true,
+          }))
+        )
+      );
+
+      const { data: roundRow } = await admin
+        .from("rounds")
+        .insert({
+          league_id: leagueId,
+          round_number: 1,
+          stage: "regular",
+          label: "Week 1",
+          status: "active",
+        })
+        .select("id")
+        .single();
+
+      if (roundRow) {
+        const { data: reportableMatch } = await admin
+          .from("matches")
+          .insert({
+            league_id: leagueId,
+            round_id: roundRow.id,
+            coach_a_member_id: commMemberId,
+            coach_b_member_id: coachBMemberId,
+            best_of: 3,
+            status: "scheduled",
+          })
+          .select("id")
+          .single();
+
+        const { data: completedMatch } = await admin
+          .from("matches")
+          .insert({
+            league_id: leagueId,
+            round_id: roundRow.id,
+            coach_a_member_id: coachAMemberId,
+            coach_b_member_id: bot4MemberId,
+            best_of: 3,
+            status: "completed",
+            winner_member_id: coachAMemberId,
+            coach_a_games_won: 2,
+            coach_b_games_won: 1,
+            coach_a_ko_diff: 3,
+            coach_b_ko_diff: -3,
+            completed_at: new Date().toISOString(),
+          })
+          .select("id")
+          .single();
+
+        if (completedMatch) {
+          await admin.from("match_games").insert([
+            {
+              match_id: completedMatch.id,
+              league_id: leagueId,
+              game_number: 1,
+              winner_member_id: coachAMemberId,
+              coach_a_kos: 4,
+              coach_b_kos: 2,
+              coach_a_indirect_kos: 0,
+              coach_b_indirect_kos: 0,
+            },
+            {
+              match_id: completedMatch.id,
+              league_id: leagueId,
+              game_number: 2,
+              winner_member_id: bot4MemberId,
+              coach_a_kos: 2,
+              coach_b_kos: 4,
+              coach_a_indirect_kos: 0,
+              coach_b_indirect_kos: 0,
+            },
+            {
+              match_id: completedMatch.id,
+              league_id: leagueId,
+              game_number: 3,
+              winner_member_id: coachAMemberId,
+              coach_a_kos: 4,
+              coach_b_kos: 1,
+              coach_a_indirect_kos: 0,
+              coach_b_indirect_kos: 0,
+            },
+          ]);
+        }
+
+        const { data: disputedMatch } = await admin
+          .from("matches")
+          .insert({
+            league_id: leagueId,
+            round_id: roundRow.id,
+            coach_a_member_id: commMemberId,
+            coach_b_member_id: coachAMemberId,
+            best_of: 3,
+            status: "disputed",
+          })
+          .select("id")
+          .single();
+
+        if (disputedMatch) {
+          await admin.from("match_games").insert({
+            match_id: disputedMatch.id,
+            league_id: leagueId,
+            game_number: 1,
+            winner_member_id: commMemberId,
+            coach_a_kos: 4,
+            coach_b_kos: 2,
+            coach_a_indirect_kos: 1,
+            coach_b_indirect_kos: 0,
+          });
+
+          const { data: disputeRow } = await admin
+            .from("disputes")
+            .insert({
+              league_id: leagueId,
+              match_id: disputedMatch.id,
+              opened_by_member_id: coachAMemberId,
+              reason:
+                "Relay disconnect occurred during Game 2 after Playing Comm won Game 1.",
+              status: "open",
+            })
+            .select("id")
+            .single();
+
+          if (reportableMatch && completedMatch && disputeRow) {
+            seasonFixture = {
+              roundId: roundRow.id,
+              reportableMatchId: reportableMatch.id,
+              completedMatchId: completedMatch.id,
+              disputedMatchId: disputedMatch.id,
+              disputeId: disputeRow.id,
+              replacementUserId,
+              replacementEmail,
+              outgoingMemberId: bot4MemberId,
+            };
+          }
+        }
+      }
+    }
+  }
+
   return NextResponse.json({
     leagueId,
     leagueSlug,
@@ -521,6 +854,7 @@ export async function POST(request: NextRequest) {
     draftSessionId,
     draftOrder,
     matchFixture,
+    seasonFixture,
     accounts: spawnedUsers.map((u) => ({
       id: u.id,
       email: u.email,
