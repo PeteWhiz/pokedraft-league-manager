@@ -18,6 +18,7 @@ const spawnSchema = z.object({
   count: z.union([z.literal(4), z.literal(8), z.literal(15), z.literal(32)]),
   leagueSlug: z.string().min(3).max(64).optional(),
   initDraftSession: z.boolean().optional().default(false),
+  initMatchFixture: z.boolean().optional().default(false),
 });
 
 export async function POST(request: NextRequest) {
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { count, initDraftSession } = parsed.data;
+  const { count, initDraftSession, initMatchFixture } = parsed.data;
   const leagueSlug = parsed.data.leagueSlug ?? QA_STAGING_LEAGUE_SLUG;
   const admin = createQaAdminClient();
 
@@ -347,12 +348,179 @@ export async function POST(request: NextRequest) {
     draftSessionId = createdSession.id;
   }
 
+  let matchFixture: {
+    roundId: string;
+    matchId: string;
+    disputedMatchId: string;
+    disputeId: string;
+    commPokepaste: string;
+    coachBPokepaste: string;
+  } | null = null;
+
+  if (initMatchFixture) {
+    const memberIdByUserId = new Map(
+      upsertedMembers.map((m) => [m.user_id, m.id])
+    );
+    const commUser = spawnedUsers.find((u) => u.role === "playing_commissioner");
+    const coachBUser = spawnedUsers.find((u) => u.role === "coach_b");
+
+    if (commUser && coachBUser) {
+      const commMemberId = memberIdByUserId.get(commUser.id)!;
+      const coachBMemberId = memberIdByUserId.get(coachBUser.id)!;
+
+      await admin.from("rosters").delete().eq("league_id", leagueId);
+      await admin.from("rounds").delete().eq("league_id", leagueId);
+
+      // 6 distinct Reg Set M-D species for Playing Commissioner + 6 for Coach B
+      const commSpeciesIds = [
+        "30000000-0000-0000-0000-000000000001", // Incineroar
+        "30000000-0000-0000-0000-000000000003", // Amoonguss
+        "30000000-0000-0000-0000-000000000004", // Tornadus
+        "30000000-0000-0000-0000-000000000006", // Urshifu-Rapid-Strike
+        "30000000-0000-0000-0000-000000000011", // Gholdengo
+        "30000000-0000-0000-0000-000000000015", // Charizard-Mega-Y
+      ];
+      const coachBSpeciesIds = [
+        "30000000-0000-0000-0000-000000000002", // Rillaboom
+        "30000000-0000-0000-0000-000000000007", // Archaludon
+        "30000000-0000-0000-0000-000000000008", // Pelipper
+        "30000000-0000-0000-0000-000000000012", // Kingambit
+        "30000000-0000-0000-0000-000000000013", // Farigiraf
+        "30000000-0000-0000-0000-000000000017", // Metagross-Mega
+      ];
+
+      await admin.from("rosters").insert([
+        ...commSpeciesIds.map((spId) => ({
+          league_id: leagueId,
+          member_id: commMemberId,
+          species_id: spId,
+          acquisition_source: "draft",
+          point_cost: 15,
+          is_active: true,
+        })),
+        ...coachBSpeciesIds.map((spId) => ({
+          league_id: leagueId,
+          member_id: coachBMemberId,
+          species_id: spId,
+          acquisition_source: "draft",
+          point_cost: 15,
+          is_active: true,
+        })),
+      ]);
+
+      const { data: roundRow } = await admin
+        .from("rounds")
+        .insert({
+          league_id: leagueId,
+          round_number: 1,
+          stage: "regular",
+          label: "Week 1",
+          status: "active",
+        })
+        .select("id")
+        .single();
+
+      if (roundRow) {
+        const futureIso = new Date(Date.now() + 6 * 3600_000).toISOString();
+        const { data: match1 } = await admin
+          .from("matches")
+          .insert({
+            league_id: leagueId,
+            round_id: roundRow.id,
+            coach_a_member_id: commMemberId,
+            coach_b_member_id: coachBMemberId,
+            best_of: 3,
+            scheduled_time: futureIso,
+            status: "scheduled",
+          })
+          .select("id")
+          .single();
+
+        // Match 2: disputed match between Coach A and Coach B with unrevealed locked sheet for Coach B
+        const coachAUser = spawnedUsers.find((u) => u.role === "coach_a");
+        const coachAMemberId = coachAUser
+          ? memberIdByUserId.get(coachAUser.id)!
+          : commMemberId;
+
+        const { data: match2 } = await admin
+          .from("matches")
+          .insert({
+            league_id: leagueId,
+            round_id: roundRow.id,
+            coach_a_member_id: coachAMemberId,
+            coach_b_member_id: coachBMemberId,
+            best_of: 3,
+            scheduled_time: futureIso,
+            status: "disputed",
+          })
+          .select("id")
+          .single();
+
+        const coachBPokepaste = [
+          "Rillaboom @ Assault Vest\nAbility: Grassy Surge\nLevel: 50\nEVs: 252 HP / 116 Atk / 140 Spe\nAdamant Nature\n- Grassy Glide\n- Wood Hammer\n- Fake Out\n- Protect",
+          "Archaludon @ Leftovers\nAbility: Stamina\nLevel: 50\nEVs: 252 HP / 252 SpA / 4 Spe\nModest Nature\n- Electro Shot\n- Protect",
+          "Pelipper @ Focus Sash\nAbility: Drizzle\nLevel: 50\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Tailwind\n- Protect",
+          "Kingambit @ Black Glasses\nAbility: Defiant\nLevel: 50\nEVs: 252 HP / 252 Atk / 4 Spe\nAdamant Nature\n- Protect",
+          "Farigiraf @ Sitrus Berry\nAbility: Armor Tail\nLevel: 50\nEVs: 252 HP / 252 Def / 4 SpD\nBold Nature\n- Trick Room\n- Hyper Voice",
+          "Metagross-Mega @ Metagrossite\nAbility: Tough Claws\nLevel: 50\nEVs: 4 HP / 252 Atk / 252 Spe\nJolly Nature\n- Protect",
+        ].join("\n\n");
+
+        const commPokepaste = [
+          "Incineroar @ Safety Goggles\nAbility: Intimidate\nLevel: 50\nEVs: 252 HP / 4 Atk / 252 Spe\nJolly Nature\n- Fake Out\n- Flare Blitz\n- Parting Shot\n- Protect",
+          "Amoonguss @ Rocky Helmet\nAbility: Regenerator\nLevel: 50\nEVs: 252 HP / 252 Def / 4 SpD\nRelaxed Nature\nIVs: 0 Spe\n- Spore\n- Rage Powder\n- Pollen Puff\n- Protect",
+          "Tornadus @ Covert Cloak\nAbility: Prankster\nLevel: 50\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Bleakwind Storm\n- Tailwind\n- Protect",
+          "Urshifu-Rapid-Strike @ Choice Scarf\nAbility: Unseen Fist\nLevel: 50\nEVs: 4 HP / 252 Atk / 252 Spe\nJolly Nature\n- Surging Strikes\n- Close Combat",
+          "Gholdengo @ Life Orb\nAbility: Good as Gold\nLevel: 50\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Make It Rain\n- Protect",
+          "Charizard-Mega-Y @ Charizardite Y\nAbility: Drought\nLevel: 50\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Heat Wave\n- Protect",
+        ].join("\n\n");
+
+        if (match2) {
+          await admin.from("team_sheets").insert({
+            match_id: match2.id,
+            league_id: leagueId,
+            member_id: coachBMemberId,
+            user_id: coachBUser.id,
+            raw_pokepaste: coachBPokepaste,
+            parsed_team: [],
+            is_valid: true,
+            locked_at: new Date().toISOString(),
+            is_revealed: false,
+          });
+
+          const { data: disputeRow } = await admin
+            .from("disputes")
+            .insert({
+              league_id: leagueId,
+              match_id: match2.id,
+              opened_by_member_id: coachAMemberId,
+              reason: "Verify Coach B unrevealed Mega Stone & item legality.",
+              status: "open",
+            })
+            .select("id")
+            .single();
+
+          if (match1 && disputeRow) {
+            matchFixture = {
+              roundId: roundRow.id,
+              matchId: match1.id,
+              disputedMatchId: match2.id,
+              disputeId: disputeRow.id,
+              commPokepaste,
+              coachBPokepaste,
+            };
+          }
+        }
+      }
+    }
+  }
+
   return NextResponse.json({
     leagueId,
     leagueSlug,
     spawnedCount: spawnedUsers.length,
     draftSessionId,
     draftOrder,
+    matchFixture,
     accounts: spawnedUsers.map((u) => ({
       id: u.id,
       email: u.email,

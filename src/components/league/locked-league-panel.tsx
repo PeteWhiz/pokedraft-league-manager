@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Layers, Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { CheckCircle2, Layers, Lock, ShieldCheck, ShieldOff, Swords } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { attemptMutateLockedConfigAction } from "@/app/[locale]/(desktop)/leagues/new/actions";
@@ -140,6 +140,14 @@ export function LockedLeaguePanel({
             >
               <Layers className="size-4" aria-hidden="true" />
               Enter Draft War Room
+            </Link>
+            <Link
+              href={`/leagues/${league.id}/matches`}
+              data-testid="enter-matchup-hub-link"
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-border bg-secondary px-3 text-xs font-semibold text-foreground transition-colors duration-150 ease-out hover:bg-background"
+            >
+              <Swords className="size-4" aria-hidden="true" />
+              Matchup Hub
             </Link>
             <Button
               type="button"
