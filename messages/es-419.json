@@ -22,7 +22,9 @@
     "alerts": "Alertas",
     "standings": "Posiciones",
     "trades": "Intercambios",
-    "governance": "Gobernanza"
+    "governance": "Gobernanza",
+    "presets": "Preajustes",
+    "admin": "Registro de Formatos"
   },
   "ticker": {
     "windowLabel": "VENTANA REG M-D",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Charizardita Y",
     "itemAssaultVest": "Chaleco Asalto",
     "itemMetagrossite": "Metagrossita"
+  },
+  "wizard": {
+    "title": "Crear y Bloquear Reglamento de Liga",
+    "stepPrefix": "Paso",
+    "lockAction": "Crear y Bloquear Reglamento",
+    "poolMathOk": "El pool legal cubre todos los cupos del roster.",
+    "clonedPresetBadge": "Preajuste Publicado Clonado",
+    "shaDigestLabel": "Hash SHA-256 Canónico del Reglamento"
+  },
+  "draftRoom": {
+    "title": "Sala de Draft en Vivo y Asíncrono",
+    "onTheClock": "En Turno",
+    "queueTitle": "Cola de Prioridad Privada",
+    "snipeAlert": "Objetivo Tomado de tu Cola",
+    "synergyTitle": "Cobertura de Tipos y Velocidades",
+    "autoPickNote": "Auto-pick por tiempo activo"
+  },
+  "matchHub": {
+    "title": "Centro de Partidas y Horarios",
+    "statusScheduled": "PROGRAMADA",
+    "statusOtsSealed": "OTS SELLADA",
+    "statusOtsRevealed": "OTS REVELADA",
+    "statusDisputed": "EN DISPUTA",
+    "statusFinal": "FINAL"
+  },
+  "otsReveal": {
+    "title": "Compuerta de Open Team Sheet",
+    "sealedWarning": "La ficha rival sigue sellada hasta el bloqueo de ambos.",
+    "revealedBanner": "Revelación Simultánea OTS Activa",
+    "speedLadderTitle": "Tabla Combinada de Velocidades",
+    "lockButton": "Validar y Bloquear OTS"
+  },
+  "scheduling": {
+    "title": "Grilla de Disponibilidad When2Meet",
+    "mutualOverlap": "Horarios en Común",
+    "lockTimeButton": "Confirmar Horario",
+    "downloadIcsButton": "Descargar Calendario .ics",
+    "requestExtension": "Pedir Prórroga",
+    "activityProof": "Registro de Coordinación"
+  },
+  "standings": {
+    "title": "Tabla de Posiciones y Desempates",
+    "rank": "Pos",
+    "matchPoints": "Pts",
+    "gameDiff": "Dif-J",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "Dif-KO",
+    "reportScore": "Reportar Marcador",
+    "confirmScore": "Confirmar Marcador"
+  },
+  "disputes": {
+    "title": "Consola de Disputas del Comisionado",
+    "selfRecusalActive": "Recusación activa: los participantes no pueden fallar su propio duelo.",
+    "emergencyRematchValve": "Válvula de Revancha de Emergencia",
+    "rematchTokenLabel": "Token Privado de Revancha",
+    "orphanTransferTitle": "Transferencia de Roster Huérfano",
+    "justificationRequired": "Justificación obligatoria (15+ caracteres)"
+  },
+  "trades": {
+    "title": "Máquina de Intercambios e Índice de Equidad",
+    "fairnessIndex": "Índice de Equidad",
+    "saveDraftButton": "Guardar Borrador Privado",
+    "proposeButton": "Proponer Intercambio",
+    "acceptExecuteButton": "Aceptar y Ejecutar",
+    "draftBlindnessNote": "Los borradores son secretos para rivales y comisionados."
+  },
+  "waivers": {
+    "title": "Waivers a Ciegas",
+    "fabRemaining": "FAB Restante",
+    "submitClaim": "Enviar Oferta Ciega",
+    "processBatch": "Procesar Waivers Pendientes"
+  },
+  "presets": {
+    "title": "Biblioteca Comunitaria de Preajustes",
+    "lifecycleDraft": "Borrador",
+    "lifecyclePublished": "Publicado (Bloqueado)",
+    "lifecycleArchived": "Archivado",
+    "publishButton": "Publicar y Bloquear",
+    "cloneToWizardButton": "Clonar al Asistente de Liga"
+  },
+  "adminRegistry": {
+    "title": "Registro de Formatos de Administrador",
+    "forbiddenBanner": "403 · Se requiere rol de Administrador de Plataforma",
+    "uploadRegulationButton": "Publicar Reglamento",
+    "gimmickQuarantineTitle": "Cuarentena de Mecánicas"
+  },
+  "mobile": {
+    "draftTicker": "Draft Móvil",
+    "matchSummary": "Partidas Móvil",
+    "activeRoster": "Roster Activo Móvil",
+    "alertsFeed": "Alertas de Transmisión",
+    "stickySpeciesHeader": "Especie"
   }
 }

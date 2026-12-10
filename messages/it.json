@@ -22,7 +22,9 @@
     "alerts": "Avvisi",
     "standings": "Classifica",
     "trades": "Scambi",
-    "governance": "Governance"
+    "governance": "Governance",
+    "presets": "Predefiniti",
+    "admin": "Registro Formati"
   },
   "ticker": {
     "windowLabel": "FINESTRA REG M-D",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Charizardite Y",
     "itemAssaultVest": "Corpetto Assalto",
     "itemMetagrossite": "Metagrossite"
+  },
+  "wizard": {
+    "title": "Crea e Blocca Regolamento Lega",
+    "stepPrefix": "Fase",
+    "lockAction": "Crea e Blocca Regolamento",
+    "poolMathOk": "Il pool legale copre tutti gli slot squadra.",
+    "clonedPresetBadge": "Predefinito Pubblicato Clonato",
+    "shaDigestLabel": "Hash SHA-256 Canonico"
+  },
+  "draftRoom": {
+    "title": "Sala Draft Live & Asincrona",
+    "onTheClock": "Di Turno",
+    "queueTitle": "Coda Prioritaria Privata",
+    "snipeAlert": "Obiettivo Selezionato dall'Avversario",
+    "synergyTitle": "Copertura Tipi & Fasce Velocità",
+    "autoPickNote": "Auto-pick su timeout attivo"
+  },
+  "matchHub": {
+    "title": "Hub Incontri & Calendario",
+    "statusScheduled": "PROGRAMMATO",
+    "statusOtsSealed": "OTS SIGILLATO",
+    "statusOtsRevealed": "OTS RIVELATO",
+    "statusDisputed": "CONTESTATO",
+    "statusFinal": "FINALE"
+  },
+  "otsReveal": {
+    "title": "Portale Open Team Sheet",
+    "sealedWarning": "La scheda avversaria resta sigillata fino al doppio blocco.",
+    "revealedBanner": "Rivelazione Simultanea OTS Attiva",
+    "speedLadderTitle": "Scala Combinata delle Velocità",
+    "lockButton": "Valida e Blocca Scheda"
+  },
+  "scheduling": {
+    "title": "Griglia Disponibilità When2Meet",
+    "mutualOverlap": "Fasce Condivise",
+    "lockTimeButton": "Blocca Orario",
+    "downloadIcsButton": "Scarica Calendario .ics",
+    "requestExtension": "Richiedi Proroga",
+    "activityProof": "Registro Contatti"
+  },
+  "standings": {
+    "title": "Classifica e Spareggi a Cascata",
+    "rank": "Pos",
+    "matchPoints": "Pti",
+    "gameDiff": "Diff-G",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "Diff-KO",
+    "reportScore": "Segnala Risultato",
+    "confirmScore": "Conferma Risultato"
+  },
+  "disputes": {
+    "title": "Console Controversie Commissario",
+    "selfRecusalActive": "Ricusazione attiva: i partecipanti non possono giudicare il proprio match.",
+    "emergencyRematchValve": "Valvola Rematch d'Emergenza",
+    "rematchTokenLabel": "Token Privato Rematch",
+    "orphanTransferTitle": "Trasferimento Squadra Orfana",
+    "justificationRequired": "Giustificazione obbligatoria (15+ caratteri)"
+  },
+  "trades": {
+    "title": "Motore Scambi e Indice Equità",
+    "fairnessIndex": "Indice Equità",
+    "saveDraftButton": "Salva Bozza Privata",
+    "proposeButton": "Proponi Scambio",
+    "acceptExecuteButton": "Accetta ed Esegui",
+    "draftBlindnessNote": "Le bozze restano nascoste ad avversari e commissari."
+  },
+  "waivers": {
+    "title": "Mercato Waiver alla Cieca",
+    "fabRemaining": "FAB Rimanente",
+    "submitClaim": "Invia Offerta Cieca",
+    "processBatch": "Elabora Waiver"
+  },
+  "presets": {
+    "title": "Libreria Predefiniti della Community",
+    "lifecycleDraft": "Bozza",
+    "lifecyclePublished": "Pubblicato (Bloccato)",
+    "lifecycleArchived": "Archiviato",
+    "publishButton": "Pubblica e Blocca Versione",
+    "cloneToWizardButton": "Clona nel Wizard Lega"
+  },
+  "adminRegistry": {
+    "title": "Registro Formati Amministratore",
+    "forbiddenBanner": "403 · Richiesti privilegi Amministratore Piattaforma",
+    "uploadRegulationButton": "Pubblica Regolamento",
+    "gimmickQuarantineTitle": "Flag Quarantena Meccaniche"
+  },
+  "mobile": {
+    "draftTicker": "Draft Mobile",
+    "matchSummary": "Match Hub Mobile",
+    "activeRoster": "Squadra Mobile",
+    "alertsFeed": "Feed Avvisi",
+    "stickySpeciesHeader": "Specie"
   }
 }

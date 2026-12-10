@@ -22,7 +22,9 @@
     "alerts": "Alerts",
     "standings": "Standings",
     "trades": "Trades",
-    "governance": "Governance"
+    "governance": "Governance",
+    "presets": "Presets",
+    "admin": "Format Registry"
   },
   "ticker": {
     "windowLabel": "REG M-D WINDOW",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Charizardite Y",
     "itemAssaultVest": "Assault Vest",
     "itemMetagrossite": "Metagrossite"
+  },
+  "wizard": {
+    "title": "Create & Lock League Ruleset",
+    "stepPrefix": "Step",
+    "lockAction": "Create & Lock Ruleset",
+    "poolMathOk": "Legal species pool covers all roster slots.",
+    "clonedPresetBadge": "Cloned Published Preset",
+    "shaDigestLabel": "Canonical SHA-256 Ruleset Hash"
+  },
+  "draftRoom": {
+    "title": "Live & Async Draft War Room",
+    "onTheClock": "On The Clock",
+    "queueTitle": "Private Priority Queue",
+    "snipeAlert": "Target Sniped from Your Queue",
+    "synergyTitle": "Roster Type Coverage & Speed Tiers",
+    "autoPickNote": "Timeout Auto-Pick Enabled"
+  },
+  "matchHub": {
+    "title": "Matchup Hub & Broadcast Schedule",
+    "statusScheduled": "SCHEDULED",
+    "statusOtsSealed": "OTS SEALED",
+    "statusOtsRevealed": "OTS REVEALED",
+    "statusDisputed": "DISPUTED",
+    "statusFinal": "FINAL"
+  },
+  "otsReveal": {
+    "title": "Open Team Sheet Reveal Gate",
+    "sealedWarning": "Opponent sheet remains sealed until dual lock or scheduled start.",
+    "revealedBanner": "Simultaneous OTS Reveal Active",
+    "speedLadderTitle": "Combined Head-to-Head Speed Tiers",
+    "lockButton": "Validate & Lock Team Sheet"
+  },
+  "scheduling": {
+    "title": "When2Meet Availability Grid",
+    "mutualOverlap": "Mutual Overlap Slots",
+    "lockTimeButton": "Lock Match Time",
+    "downloadIcsButton": "Download .ics Calendar",
+    "requestExtension": "Request Extension",
+    "activityProof": "Scheduling Outreach Log"
+  },
+  "standings": {
+    "title": "Cascading Standings & Tiebreaker Telemetry",
+    "rank": "Rank",
+    "matchPoints": "Pts",
+    "gameDiff": "G-Diff",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "KO Diff",
+    "reportScore": "Report Match Score",
+    "confirmScore": "Confirm Match Result"
+  },
+  "disputes": {
+    "title": "Commissioner Dispute Console",
+    "selfRecusalActive": "Self-Dispute Recusal Active: participants cannot rule on their own match.",
+    "emergencyRematchValve": "Online Emergency Rematch Valve",
+    "rematchTokenLabel": "Private Rematch Token",
+    "orphanTransferTitle": "Orphaned Roster Transfer",
+    "justificationRequired": "Mandatory Audit Justification (15+ characters)"
+  },
+  "trades": {
+    "title": "Decoupled Trade Machine & Fairness Gauge",
+    "fairnessIndex": "Fairness Index",
+    "saveDraftButton": "Save Private Draft",
+    "proposeButton": "Propose Trade",
+    "acceptExecuteButton": "Accept & Execute",
+    "draftBlindnessNote": "Draft trades remain strictly blind to opponents and commissioners."
+  },
+  "waivers": {
+    "title": "Blind Waiver Wire",
+    "fabRemaining": "FAB Remaining",
+    "submitClaim": "Submit Blind Claim",
+    "processBatch": "Process Pending Waivers"
+  },
+  "presets": {
+    "title": "Community Preset Board Library",
+    "lifecycleDraft": "Draft",
+    "lifecyclePublished": "Published (Version-Locked)",
+    "lifecycleArchived": "Archived",
+    "publishButton": "Publish & Version-Lock",
+    "cloneToWizardButton": "Clone into League Wizard"
+  },
+  "adminRegistry": {
+    "title": "Platform Admin Format Registry",
+    "forbiddenBanner": "403 · Platform Admin Clearance Required",
+    "uploadRegulationButton": "Publish Regulation Pool",
+    "gimmickQuarantineTitle": "Battle Gimmick Quarantine Flags"
+  },
+  "mobile": {
+    "draftTicker": "Mobile Draft Board",
+    "matchSummary": "Mobile Match Hub",
+    "activeRoster": "Mobile Active Roster",
+    "alertsFeed": "Broadcast Alerts Feed",
+    "stickySpeciesHeader": "Species"
   }
 }

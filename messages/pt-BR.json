@@ -22,7 +22,9 @@
     "alerts": "Alertas",
     "standings": "Classificação",
     "trades": "Trocas",
-    "governance": "Governança"
+    "governance": "Governança",
+    "presets": "Predefinições",
+    "admin": "Registro de Formatos"
   },
   "ticker": {
     "windowLabel": "JANELA REG M-D",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Charizardite Y",
     "itemAssaultVest": "Assault Vest",
     "itemMetagrossite": "Metagrossite"
+  },
+  "wizard": {
+    "title": "Criar e Travar Regulamento da Liga",
+    "stepPrefix": "Etapa",
+    "lockAction": "Criar e Travar Regulamento",
+    "poolMathOk": "O pool legal cobre todas as vagas dos elencos.",
+    "clonedPresetBadge": "Predefinição Publicada Clonada",
+    "shaDigestLabel": "Hash SHA-256 Canônico do Regulamento"
+  },
+  "draftRoom": {
+    "title": "Sala de Draft ao Vivo e Assíncrona",
+    "onTheClock": "No Relógio",
+    "queueTitle": "Fila de Prioridade Privada",
+    "snipeAlert": "Alvo Capturado da Sua Fila",
+    "synergyTitle": "Cobertura de Tipos e Faixas de Velocidade",
+    "autoPickNote": "Escolha automática por tempo ativa"
+  },
+  "matchHub": {
+    "title": "Central de Confrontos e Agenda",
+    "statusScheduled": "AGENDADA",
+    "statusOtsSealed": "OTS SELADA",
+    "statusOtsRevealed": "OTS REVELADA",
+    "statusDisputed": "EM DISPUTA",
+    "statusFinal": "FINALIZADA"
+  },
+  "otsReveal": {
+    "title": "Portal de Revelação Open Team Sheet",
+    "sealedWarning": "A ficha do adversário permanece selada até ambos travarem.",
+    "revealedBanner": "Revelação Simultânea OTS Ativa",
+    "speedLadderTitle": "Escala Combinada de Velocidade",
+    "lockButton": "Validar e Travar Team Sheet"
+  },
+  "scheduling": {
+    "title": "Grade de Disponibilidade When2Meet",
+    "mutualOverlap": "Horários em Comum",
+    "lockTimeButton": "Travar Horário da Partida",
+    "downloadIcsButton": "Baixar Calendário .ics",
+    "requestExtension": "Solicitar Prorrogação",
+    "activityProof": "Registro de Contato"
+  },
+  "standings": {
+    "title": "Classificação e Desempate em Cascata",
+    "rank": "Pos",
+    "matchPoints": "Pts",
+    "gameDiff": "Saldo-J",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "Saldo-KO",
+    "reportScore": "Reportar Placar",
+    "confirmScore": "Confirmar Resultado"
+  },
+  "disputes": {
+    "title": "Console de Disputas do Comissário",
+    "selfRecusalActive": "Impedimento ativo: participantes não podem julgar a própria partida.",
+    "emergencyRematchValve": "Válvula de Revanche de Emergência",
+    "rematchTokenLabel": "Token Privado de Revanche",
+    "orphanTransferTitle": "Transferência de Elenco Órfão",
+    "justificationRequired": "Justificativa de auditoria obrigatória (15+ caracteres)"
+  },
+  "trades": {
+    "title": "Máquina de Trocas e Índice de Equilíbrio",
+    "fairnessIndex": "Índice de Equilíbrio",
+    "saveDraftButton": "Salvar Rascunho Privado",
+    "proposeButton": "Propor Troca",
+    "acceptExecuteButton": "Aceitar e Executar",
+    "draftBlindnessNote": "Rascunhos permanecem ocultos para adversários e comissários."
+  },
+  "waivers": {
+    "title": "Mercado de Waivers às Cegas",
+    "fabRemaining": "FAB Restante",
+    "submitClaim": "Enviar Lance Cego",
+    "processBatch": "Processar Waivers Pendentes"
+  },
+  "presets": {
+    "title": "Biblioteca Comunitária de Predefinições",
+    "lifecycleDraft": "Rascunho",
+    "lifecyclePublished": "Publicado (Travado)",
+    "lifecycleArchived": "Arquivado",
+    "publishButton": "Publicar e Travar Versão",
+    "cloneToWizardButton": "Clonar para o Assistente"
+  },
+  "adminRegistry": {
+    "title": "Registro de Formatos da Administração",
+    "forbiddenBanner": "403 · Permissão de Administrador da Plataforma necessária",
+    "uploadRegulationButton": "Publicar Regulamento",
+    "gimmickQuarantineTitle": "Sinalizadores de Quarentena de Mecânicas"
+  },
+  "mobile": {
+    "draftTicker": "Draft no Celular",
+    "matchSummary": "Partidas no Celular",
+    "activeRoster": "Elenco no Celular",
+    "alertsFeed": "Alertas da Transmissão",
+    "stickySpeciesHeader": "Espécie"
   }
 }

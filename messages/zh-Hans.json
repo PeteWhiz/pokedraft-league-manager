@@ -22,7 +22,9 @@
     "alerts": "提醒",
     "standings": "积分榜",
     "trades": "交易",
-    "governance": "治理"
+    "governance": "治理",
+    "presets": "预设模板",
+    "admin": "赛制注册中心"
   },
   "ticker": {
     "windowLabel": "规则 M-D 周期",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "喷火龙进化石Y",
     "itemAssaultVest": "突击背心",
     "itemMetagrossite": "巨金怪进化石"
+  },
+  "wizard": {
+    "title": "创建并锁定联赛规则",
+    "stepPrefix": "步骤",
+    "lockAction": "创建并锁定规则",
+    "poolMathOk": "合法宝可梦池满足所有阵容席位。",
+    "clonedPresetBadge": "已克隆已发布模板",
+    "shaDigestLabel": "规范 SHA-256 规则哈希"
+  },
+  "draftRoom": {
+    "title": "实时与异步选秀指挥室",
+    "onTheClock": "当前选秀",
+    "queueTitle": "私密优先队列",
+    "snipeAlert": "队列目标已被对手截胡",
+    "synergyTitle": "属性联防与速度线分布",
+    "autoPickNote": "超时自动选秀已启用"
+  },
+  "matchHub": {
+    "title": "对阵中心与赛程",
+    "statusScheduled": "已排程",
+    "statusOtsSealed": "OTS已密封",
+    "statusOtsRevealed": "OTS已公开",
+    "statusDisputed": "争议中",
+    "statusFinal": "已完赛"
+  },
+  "otsReveal": {
+    "title": "公开队伍表同步解锁门槛",
+    "sealedWarning": "双方锁定或到达开赛时间前对手配置严格保密。",
+    "revealedBanner": "OTS 同步公开已激活",
+    "speedLadderTitle": "双方合并速度线对比",
+    "lockButton": "校验并锁定队伍表"
+  },
+  "scheduling": {
+    "title": "When2Meet 赛程时间网格",
+    "mutualOverlap": "共同空闲时段",
+    "lockTimeButton": "锁定比赛时间",
+    "downloadIcsButton": "下载 .ics 日历",
+    "requestExtension": "申请延期",
+    "activityProof": "约战沟通记录"
+  },
+  "standings": {
+    "title": "积分榜与递进平局裁决",
+    "rank": "排名",
+    "matchPoints": "积分",
+    "gameDiff": "净胜局",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "击倒差",
+    "reportScore": "提交比分",
+    "confirmScore": "确认比分"
+  },
+  "disputes": {
+    "title": "专员争议裁决控制台",
+    "selfRecusalActive": "利益回避生效：参赛方不得裁决自身比赛。",
+    "emergencyRematchValve": "紧急重赛阀门",
+    "rematchTokenLabel": "私密重赛令牌",
+    "orphanTransferTitle": "空缺阵容移交",
+    "justificationRequired": "必须填写审计理由（至少15字符）"
+  },
+  "trades": {
+    "title": "独立交易评估引擎",
+    "fairnessIndex": "公平指数",
+    "saveDraftButton": "保存私密草稿",
+    "proposeButton": "发起交易",
+    "acceptExecuteButton": "接受并执行",
+    "draftBlindnessNote": "草稿交易对其他教练和参赛专员严格不可见。"
+  },
+  "waivers": {
+    "title": "盲拍自由球员",
+    "fabRemaining": "剩余 FAB 预算",
+    "submitClaim": "提交盲拍申请",
+    "processBatch": "批量结算 Waiver"
+  },
+  "presets": {
+    "title": "社区预设模板库",
+    "lifecycleDraft": "草稿",
+    "lifecyclePublished": "已发布（版本锁定）",
+    "lifecycleArchived": "已归档",
+    "publishButton": "发布并锁定版本",
+    "cloneToWizardButton": "克隆至建赛向导"
+  },
+  "adminRegistry": {
+    "title": "平台管理员赛制注册中心",
+    "forbiddenBanner": "403 · 需要平台管理员权限",
+    "uploadRegulationButton": "发布赛制池",
+    "gimmickQuarantineTitle": "对战机制隔离开关"
+  },
+  "mobile": {
+    "draftTicker": "移动端选秀板",
+    "matchSummary": "移动端对阵中心",
+    "activeRoster": "移动端阵容",
+    "alertsFeed": "播报提醒",
+    "stickySpeciesHeader": "宝可梦"
   }
 }

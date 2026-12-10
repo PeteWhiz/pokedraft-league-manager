@@ -1,11 +1,20 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   LeagueWizard,
+  type ClonedPresetPrefill,
   type WizardGimmickOption,
   type WizardRegulationOption,
 } from "@/components/league/league-wizard";
 
-export default async function NewLeagueWizardPage() {
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function NewLeagueWizardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ presetId?: string }>;
+}) {
+  const { presetId } = await searchParams;
   const supabase = await createServerSupabaseClient();
 
   const {
@@ -46,12 +55,43 @@ export default async function NewLeagueWizardPage() {
 
   const publicGimmicks: WizardGimmickOption[] = gimmickRows ?? [];
 
+  let clonedPreset: ClonedPresetPrefill | null = null;
+  if (presetId && UUID_REGEX.test(presetId)) {
+    const { data: preset } = await supabase
+      .from("preset_boards")
+      .select(
+        "id, title, version, lifecycle_state, economy_model, default_budget, regulations ( code ), preset_board_entries ( id )"
+      )
+      .eq("id", presetId)
+      .eq("lifecycle_state", "published")
+      .maybeSingle();
+
+    if (preset) {
+      const reg = Array.isArray(preset.regulations)
+        ? preset.regulations[0]
+        : preset.regulations;
+      const entries = Array.isArray(preset.preset_board_entries)
+        ? preset.preset_board_entries
+        : [];
+      clonedPreset = {
+        id: preset.id,
+        title: preset.title,
+        version: preset.version,
+        economyModel: preset.economy_model as ClonedPresetPrefill["economyModel"],
+        defaultBudget: preset.default_budget,
+        regulationCode: reg?.code ?? "champions_reg_md",
+        entryCount: entries.length,
+      };
+    }
+  }
+
   return (
     <LeagueWizard
       regulations={regulations}
       publicGimmicks={publicGimmicks}
       isAuthenticated={Boolean(user)}
       userEmail={user?.email ?? null}
+      clonedPreset={clonedPreset}
     />
   );
 }

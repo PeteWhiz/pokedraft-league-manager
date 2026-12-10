@@ -22,7 +22,9 @@
     "alerts": "通知",
     "standings": "順位表",
     "trades": "トレード",
-    "governance": "ガバナンス"
+    "governance": "ガバナンス",
+    "presets": "プリセット",
+    "admin": "ルール登録管理"
   },
   "ticker": {
     "windowLabel": "レギュレーション M-D 期間",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "リザードナイトY",
     "itemAssaultVest": "とつげきチョッキ",
     "itemMetagrossite": "メタグロスナイト"
+  },
+  "wizard": {
+    "title": "リーグルール作成と確定ロック",
+    "stepPrefix": "ステップ",
+    "lockAction": "ルールを作成してロック",
+    "poolMathOk": "使用可能プール数が全ロスター枠を満たしています。",
+    "clonedPresetBadge": "公開プリセットを複製",
+    "shaDigestLabel": "SHA-256 ルールセットハッシュ"
+  },
+  "draftRoom": {
+    "title": "ライブ＆非同期ドラフト司令室",
+    "onTheClock": "指名中",
+    "queueTitle": "非公開優先キュー",
+    "snipeAlert": "キュー対象が他コーチに指名されました",
+    "synergyTitle": "タイプ補完・すばやさ帯分析",
+    "autoPickNote": "タイムアウト自動指名有効"
+  },
+  "matchHub": {
+    "title": "対戦カード＆進行ハブ",
+    "statusScheduled": "予定済み",
+    "statusOtsSealed": "OTS封印中",
+    "statusOtsRevealed": "OTS公開済み",
+    "statusDisputed": "異議申し立て中",
+    "statusFinal": "確定"
+  },
+  "otsReveal": {
+    "title": "オープンチームシート同時公開ゲート",
+    "sealedWarning": "双方ロックまたは開始時刻まで相手シートは封印されます。",
+    "revealedBanner": "OTS同時公開アクティブ",
+    "speedLadderTitle": "対面すばやさ実数値比較",
+    "lockButton": "検証してOTSをロック"
+  },
+  "scheduling": {
+    "title": "日程調整グリッド (UTC)",
+    "mutualOverlap": "一致候補枠",
+    "lockTimeButton": "対戦日時を確定",
+    "downloadIcsButton": ".ics カレンダー出力",
+    "requestExtension": "期限延長を申請",
+    "activityProof": "調整連絡ログ"
+  },
+  "standings": {
+    "title": "順位表＆タイブレーク詳細",
+    "rank": "順位",
+    "matchPoints": "勝点",
+    "gameDiff": "得失ゲーム",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "倒した数差",
+    "reportScore": "試合結果を報告",
+    "confirmScore": "結果を承認"
+  },
+  "disputes": {
+    "title": "コミッショナー裁定コンソール",
+    "selfRecusalActive": "自己忌避ルール適用中：当事者は自身の試合を裁定できません。",
+    "emergencyRematchValve": "緊急再戦トークン発行 (完了試合保持)",
+    "rematchTokenLabel": "専用再戦トークン",
+    "orphanTransferTitle": "不在コーチのロスター引き継ぎ",
+    "justificationRequired": "監査理由が必須です（15文字以上）"
+  },
+  "trades": {
+    "title": "トレード評価エンジン＆提案",
+    "fairnessIndex": "公平性指数",
+    "saveDraftButton": "非公開下書き保存",
+    "proposeButton": "トレードを提案",
+    "acceptExecuteButton": "承諾して即時実行",
+    "draftBlindnessNote": "下書きトレードは他コーチや兼任コミッショナーから非公開です。"
+  },
+  "waivers": {
+    "title": "ブラインド・ウェイバー",
+    "fabRemaining": "残FAB予算",
+    "submitClaim": "非公開申請を送信",
+    "processBatch": "保留中ウェイバーを一括処理"
+  },
+  "presets": {
+    "title": "コミュニティ・プリセット一覧",
+    "lifecycleDraft": "下書き",
+    "lifecyclePublished": "公開済み (ロック)",
+    "lifecycleArchived": "アーカイブ済み",
+    "publishButton": "公開してバージョンロック",
+    "cloneToWizardButton": "リーグ作成ウィザードへ複製"
+  },
+  "adminRegistry": {
+    "title": "プラットフォーム管理者フォーマット登録",
+    "forbiddenBanner": "403 · プラットフォーム管理者権限が必要です",
+    "uploadRegulationButton": "レギュレーションを公開",
+    "gimmickQuarantineTitle": "旧世代システム隔離フラグ"
+  },
+  "mobile": {
+    "draftTicker": "モバイル・ドラフト",
+    "matchSummary": "モバイル対戦ハブ",
+    "activeRoster": "モバイル・ロスター",
+    "alertsFeed": "ブロードキャスト通知",
+    "stickySpeciesHeader": "ポケモン"
   }
 }

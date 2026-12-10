@@ -62,11 +62,22 @@ export interface WizardGimmickOption {
   max_per_roster: number;
 }
 
+export interface ClonedPresetPrefill {
+  id: string;
+  title: string;
+  version: number;
+  economyModel: "point_budget" | "tier_slot" | "open" | "auction";
+  defaultBudget: number;
+  regulationCode: string;
+  entryCount: number;
+}
+
 interface LeagueWizardProps {
   regulations: WizardRegulationOption[];
   publicGimmicks: WizardGimmickOption[];
   isAuthenticated: boolean;
   userEmail: string | null;
+  clonedPreset?: ClonedPresetPrefill | null;
 }
 
 const WIZARD_STEPS = [
@@ -103,18 +114,24 @@ export function LeagueWizard({
   publicGimmicks,
   isAuthenticated,
   userEmail,
+  clonedPreset = null,
 }: LeagueWizardProps) {
   const router = useRouter();
 
   const defaultRegCode =
+    clonedPreset?.regulationCode ??
     regulations.find((r) => r.code === "champions_reg_md")?.code ??
     regulations[0]?.code ??
     "champions_reg_md";
 
-  const [step, setStep] = React.useState<number>(1);
+  const [step, setStep] = React.useState<number>(clonedPreset ? 3 : 1);
   const [config, setConfig] = React.useState<LeagueRulesetConfig>(() => {
     const base = createDefaultLeagueConfig();
     base.format.regulation_code = defaultRegCode;
+    if (clonedPreset) {
+      base.economy.economy_mode = clonedPreset.economyModel;
+      base.economy.point_budget_cap = clonedPreset.defaultBudget;
+    }
     return base;
   });
   const [branding, setBranding] = React.useState<LeagueBranding>(() =>
@@ -603,6 +620,21 @@ export function LeagueWizard({
         {/* STEP 3: Draft Economy & Roster Size */}
         {step === 3 && (
           <div className="flex flex-col gap-5" data-testid="wizard-panel-3">
+            {clonedPreset && (
+              <div
+                data-testid="cloned-preset-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-gold/40 bg-gold/15 px-3 py-2 text-xs text-gold"
+              >
+                <span className="font-semibold">
+                  Cloned Published Preset: {clonedPreset.title} (v
+                  {clonedPreset.version})
+                </span>
+                <span className="font-telemetry">
+                  {clonedPreset.economyModel} · {clonedPreset.defaultBudget} PTS ·{" "}
+                  {clonedPreset.entryCount} entries
+                </span>
+              </div>
+            )}
             <div>
               <h2 className="font-broadcast-heading text-xl font-bold text-foreground">
                 Step 3 · Draft Economy &amp; Roster Bounds

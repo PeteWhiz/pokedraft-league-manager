@@ -22,7 +22,9 @@
     "alerts": "Alertas",
     "standings": "Clasificación",
     "trades": "Intercambios",
-    "governance": "Gobernanza"
+    "governance": "Gobernanza",
+    "presets": "Preajustes",
+    "admin": "Registro de Formatos"
   },
   "ticker": {
     "windowLabel": "VENTANA REG M-D",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Charizardita Y",
     "itemAssaultVest": "Chaleco Asalto",
     "itemMetagrossite": "Metagrossita"
+  },
+  "wizard": {
+    "title": "Crear y Bloquear Reglamento de Liga",
+    "stepPrefix": "Paso",
+    "lockAction": "Crear y Bloquear Reglamento",
+    "poolMathOk": "El grupo legal cubre todas las plazas de plantilla.",
+    "clonedPresetBadge": "Preajuste Publicado Clonado",
+    "shaDigestLabel": "Hash SHA-256 Canónico del Reglamento"
+  },
+  "draftRoom": {
+    "title": "Sala de Draft en Vivo y Asíncrono",
+    "onTheClock": "En Turno",
+    "queueTitle": "Cola de Prioridad Privada",
+    "snipeAlert": "Objetivo Elegido Antes que Tú",
+    "synergyTitle": "Cobertura de Tipos y Velocidades",
+    "autoPickNote": "Auto-selección por tiempo activa"
+  },
+  "matchHub": {
+    "title": "Centro de Enfrentamientos",
+    "statusScheduled": "PROGRAMADO",
+    "statusOtsSealed": "OTS SELLADO",
+    "statusOtsRevealed": "OTS REVELADO",
+    "statusDisputed": "EN DISPUTA",
+    "statusFinal": "FINAL"
+  },
+  "otsReveal": {
+    "title": "Compuerta de Open Team Sheet",
+    "sealedWarning": "La hoja rival permanece sellada hasta el bloqueo mutuo.",
+    "revealedBanner": "Revelación Simultánea OTS Activa",
+    "speedLadderTitle": "Comparativa Combinada de Velocidad",
+    "lockButton": "Validar y Bloquear OTS"
+  },
+  "scheduling": {
+    "title": "Cuadrícula de Disponibilidad When2Meet",
+    "mutualOverlap": "Franjas Coincidentes",
+    "lockTimeButton": "Fijar Hora del Partido",
+    "downloadIcsButton": "Descargar Calendario .ics",
+    "requestExtension": "Solicitar Prórroga",
+    "activityProof": "Registro de Actividad"
+  },
+  "standings": {
+    "title": "Clasificación y Desempates en Cascada",
+    "rank": "Pos",
+    "matchPoints": "Pts",
+    "gameDiff": "Dif-J",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "Dif-KO",
+    "reportScore": "Reportar Resultado",
+    "confirmScore": "Confirmar Resultado"
+  },
+  "disputes": {
+    "title": "Consola de Disputas del Comisionado",
+    "selfRecusalActive": "Recusación activa: los participantes no pueden juzgar su propio partido.",
+    "emergencyRematchValve": "Válvula de Revancha de Emergencia",
+    "rematchTokenLabel": "Token Privado de Revancha",
+    "orphanTransferTitle": "Transferencia de Plantilla Huérfana",
+    "justificationRequired": "Justificación obligatoria (15+ caracteres)"
+  },
+  "trades": {
+    "title": "Motor de Traspasos e Índice de Equidad",
+    "fairnessIndex": "Índice de Equidad",
+    "saveDraftButton": "Guardar Borrador Privado",
+    "proposeButton": "Proponer Traspaso",
+    "acceptExecuteButton": "Aceptar y Ejecutar",
+    "draftBlindnessNote": "Los borradores son invisibles para rivales y comisionados."
+  },
+  "waivers": {
+    "title": "Mercado de Waivers a Ciegas",
+    "fabRemaining": "Presupuesto FAB Restante",
+    "submitClaim": "Enviar Puja a Ciegas",
+    "processBatch": "Procesar Waivers Pendientes"
+  },
+  "presets": {
+    "title": "Biblioteca de Preajustes Comunitarios",
+    "lifecycleDraft": "Borrador",
+    "lifecyclePublished": "Publicado (Bloqueado)",
+    "lifecycleArchived": "Archivado",
+    "publishButton": "Publicar y Bloquear Versión",
+    "cloneToWizardButton": "Clonar al Asistente de Liga"
+  },
+  "adminRegistry": {
+    "title": "Registro de Formatos del Administrador",
+    "forbiddenBanner": "403 · Se requiere permiso de Administrador de Plataforma",
+    "uploadRegulationButton": "Publicar Reglamento",
+    "gimmickQuarantineTitle": "Banderas de Cuarentena de Mecánicas"
+  },
+  "mobile": {
+    "draftTicker": "Tablero de Draft Móvil",
+    "matchSummary": "Centro de Partidos Móvil",
+    "activeRoster": "Plantilla Activa Móvil",
+    "alertsFeed": "Canal de Alertas",
+    "stickySpeciesHeader": "Especie"
   }
 }

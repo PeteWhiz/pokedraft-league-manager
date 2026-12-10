@@ -9,6 +9,7 @@ import {
   type OrphanTransferMemberOption,
   type ReplacementCandidateOption,
 } from "@/components/season/dispute-console";
+import { CsvSheetsPanel } from "@/components/governance/csv-sheets-panel";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -208,6 +209,8 @@ export default async function LeagueGovernancePage({
         replacementCandidates={replacementCandidates}
         auditLogs={auditItems}
       />
+
+      <CsvSheetsPanel leagueId={league.id} />
     </div>
   );
 }

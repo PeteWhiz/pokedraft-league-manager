@@ -22,7 +22,9 @@
     "alerts": "Meldungen",
     "standings": "Tabelle",
     "trades": "Tausch",
-    "governance": "Regelwerk"
+    "governance": "Regelwerk",
+    "presets": "Vorlagen",
+    "admin": "Format-Registry"
   },
   "ticker": {
     "windowLabel": "REG M-D ZEITRAUM",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Gluraknit Y",
     "itemAssaultVest": "Offensivweste",
     "itemMetagrossite": "Metagrossnit"
+  },
+  "wizard": {
+    "title": "Liga-Regelwerk erstellen & sperren",
+    "stepPrefix": "Schritt",
+    "lockAction": "Regelwerk erstellen & sperren",
+    "poolMathOk": "Der legale Pool deckt alle Kaderplätze ab.",
+    "clonedPresetBadge": "Veröffentlichte Vorlage geklont",
+    "shaDigestLabel": "Kanonischer SHA-256 Regelwerk-Hash"
+  },
+  "draftRoom": {
+    "title": "Live- & Async-Draft-Kommandozentrale",
+    "onTheClock": "Am Zug",
+    "queueTitle": "Private Prioritätswarteschlange",
+    "snipeAlert": "Ziel aus Warteschlange gedraftet",
+    "synergyTitle": "Typabdeckung & Initiative-Klassen",
+    "autoPickNote": "Timeout-Auto-Pick aktiv"
+  },
+  "matchHub": {
+    "title": "Matchup-Hub & Spielplan",
+    "statusScheduled": "ANGESETZT",
+    "statusOtsSealed": "OTS VERSIEGELT",
+    "statusOtsRevealed": "OTS ENTHÜLLT",
+    "statusDisputed": "STRITTIG",
+    "statusFinal": "FINAL"
+  },
+  "otsReveal": {
+    "title": "Open-Team-Sheet-Freigabegate",
+    "sealedWarning": "Gegnerisches Team bleibt bis zur Doppelsperre versiegelt.",
+    "revealedBanner": "Simultane OTS-Freigabe aktiv",
+    "speedLadderTitle": "Kombinierte Initiative-Tabelle",
+    "lockButton": "Team Sheet prüfen & sperren"
+  },
+  "scheduling": {
+    "title": "When2Meet-Verfügbarkeitsraster",
+    "mutualOverlap": "Gemeinsame Zeitfenster",
+    "lockTimeButton": "Match-Zeit sperren",
+    "downloadIcsButton": ".ics-Kalender laden",
+    "requestExtension": "Fristverlängerung anfordern",
+    "activityProof": "Termin-Nachweisprotokoll"
+  },
+  "standings": {
+    "title": "Tabelle & Tiebreaker-Telemetrie",
+    "rank": "Rang",
+    "matchPoints": "Pkt",
+    "gameDiff": "S-Diff",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "KO-Diff",
+    "reportScore": "Ergebnis melden",
+    "confirmScore": "Ergebnis bestätigen"
+  },
+  "disputes": {
+    "title": "Commissioner-Streitkonsole",
+    "selfRecusalActive": "Selbstbefangenheit aktiv: Teilnehmer dürfen eigene Matches nicht entscheiden.",
+    "emergencyRematchValve": "Notfall-Rematch-Ventil",
+    "rematchTokenLabel": "Privates Rematch-Token",
+    "orphanTransferTitle": "Verwaisten Kader übertragen",
+    "justificationRequired": "Pflichtbegründung (mind. 15 Zeichen)"
+  },
+  "trades": {
+    "title": "Entkoppelte Trade-Maschine & Fairness-Index",
+    "fairnessIndex": "Fairness-Index",
+    "saveDraftButton": "Privaten Entwurf speichern",
+    "proposeButton": "Trade vorschlagen",
+    "acceptExecuteButton": "Annehmen & ausführen",
+    "draftBlindnessNote": "Trade-Entwürfe bleiben für Gegner und Commissioners unsichtbar."
+  },
+  "waivers": {
+    "title": "Blinde Waiver-Liste",
+    "fabRemaining": "Verbleibendes FAB",
+    "submitClaim": "Blinden Waiver absenden",
+    "processBatch": "Ausstehende Waivers verarbeiten"
+  },
+  "presets": {
+    "title": "Community-Vorlagenbibliothek",
+    "lifecycleDraft": "Entwurf",
+    "lifecyclePublished": "Veröffentlicht (Gesperrt)",
+    "lifecycleArchived": "Archiviert",
+    "publishButton": "Veröffentlichen & sperren",
+    "cloneToWizardButton": "In Liga-Assistent klonen"
+  },
+  "adminRegistry": {
+    "title": "Plattform-Admin Format-Registry",
+    "forbiddenBanner": "403 · Plattform-Admin-Rechte erforderlich",
+    "uploadRegulationButton": "Regel-Pool veröffentlichen",
+    "gimmickQuarantineTitle": "Quarantäne-Flags für Kampfmechaniken"
+  },
+  "mobile": {
+    "draftTicker": "Mobiles Draft-Board",
+    "matchSummary": "Mobiler Match-Hub",
+    "activeRoster": "Mobiler Kader",
+    "alertsFeed": "Broadcast-Benachrichtigungen",
+    "stickySpeciesHeader": "Spezies"
   }
 }

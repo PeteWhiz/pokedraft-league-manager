@@ -4,6 +4,8 @@ import * as React from "react";
 import {
   ArrowLeftRight,
   Bell,
+  BookMarked,
+  Database,
   Globe,
   Layers,
   LayoutGrid,
@@ -81,14 +83,56 @@ export function ArenaShell({ children, coach, qaSlot }: ArenaShellProps) {
       label: tNav("governance"),
       icon: Scale,
     },
+    {
+      id: "presets",
+      href: "/presets",
+      label: tNav("presets"),
+      icon: BookMarked,
+    },
+    {
+      id: "admin",
+      href: "/admin/format-registry",
+      label: tNav("admin"),
+      icon: Database,
+    },
   ] as const;
 
-  const mobileDockItems = [
-    { id: "draft", href: "/draft", label: tNav("draft"), icon: Layers },
-    { id: "match", href: "/matches", label: tNav("match"), icon: Swords },
-    { id: "roster", href: "/rosters", label: tNav("roster"), icon: Shield },
-    { id: "alerts", href: "/alerts", label: tNav("alerts"), icon: Bell },
-  ] as const;
+  const mobileLeagueMatch = pathname?.match(/^\/m\/leagues\/([^/]+)/);
+  const mobileLeagueId = mobileLeagueMatch?.[1] ?? null;
+
+  const mobileDockItems = mobileLeagueId
+    ? [
+        {
+          id: "draft",
+          href: `/m/leagues/${mobileLeagueId}/draft`,
+          label: tNav("draft"),
+          icon: Layers,
+        },
+        {
+          id: "match",
+          href: `/m/leagues/${mobileLeagueId}/match`,
+          label: tNav("match"),
+          icon: Swords,
+        },
+        {
+          id: "roster",
+          href: `/m/leagues/${mobileLeagueId}/roster`,
+          label: tNav("roster"),
+          icon: Shield,
+        },
+        {
+          id: "alerts",
+          href: `/m/leagues/${mobileLeagueId}/alerts`,
+          label: tNav("alerts"),
+          icon: Bell,
+        },
+      ]
+    : [
+        { id: "draft", href: "/draft", label: tNav("draft"), icon: Layers },
+        { id: "match", href: "/matches", label: tNav("match"), icon: Swords },
+        { id: "roster", href: "/rosters", label: tNav("roster"), icon: Shield },
+        { id: "alerts", href: "/alerts", label: tNav("alerts"), icon: Bell },
+      ];
 
   const handleLocaleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const nextLocale = event.target.value as AppLocale;

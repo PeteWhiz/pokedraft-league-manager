@@ -22,7 +22,9 @@
     "alerts": "알림",
     "standings": "순위",
     "trades": "트레이드",
-    "governance": "거버넌스"
+    "governance": "거버넌스",
+    "presets": "프리셋",
+    "admin": "포맷 레지스트리"
   },
   "ticker": {
     "windowLabel": "레귤레이션 M-D 기간",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "리자몽나이트Y",
     "itemAssaultVest": "돌격조끼",
     "itemMetagrossite": "메타그로스나이트"
+  },
+  "wizard": {
+    "title": "리그 규칙 생성 및 잠금",
+    "stepPrefix": "단계",
+    "lockAction": "규칙 생성 및 잠금",
+    "poolMathOk": "허용 풀이 모든 로스터 슬롯을 충족합니다.",
+    "clonedPresetBadge": "공개 프리셋 복제됨",
+    "shaDigestLabel": "SHA-256 규칙 해시"
+  },
+  "draftRoom": {
+    "title": "실시간 및 비동기 드래프트 상황실",
+    "onTheClock": "선택 차례",
+    "queueTitle": "비공개 우선순위 대기열",
+    "snipeAlert": "대기열 포켓몬이 지명되었습니다",
+    "synergyTitle": "타입 방어 상성 및 스피드 분포",
+    "autoPickNote": "시간 초과 자동 지명 활성화"
+  },
+  "matchHub": {
+    "title": "매치업 허브 및 일정",
+    "statusScheduled": "예정됨",
+    "statusOtsSealed": "OTS 봉인",
+    "statusOtsRevealed": "OTS 공개",
+    "statusDisputed": "이의 제기",
+    "statusFinal": "확정"
+  },
+  "otsReveal": {
+    "title": "오픈 팀 시트 동시 공개 게이트",
+    "sealedWarning": "양측 잠금 또는 시작 시간까지 상대 시트는 비공개입니다.",
+    "revealedBanner": "동시 OTS 공개 활성화됨",
+    "speedLadderTitle": "통합 스피드 비교표",
+    "lockButton": "검증 및 팀 시트 잠금"
+  },
+  "scheduling": {
+    "title": "When2Meet 가능 시간표",
+    "mutualOverlap": "겹치는 시간대",
+    "lockTimeButton": "매치 시간 확정",
+    "downloadIcsButton": ".ics 캘린더 다운로드",
+    "requestExtension": "기한 연장 요청",
+    "activityProof": "조율 활동 기록"
+  },
+  "standings": {
+    "title": "순위표 및 타이브레이커 분석",
+    "rank": "순위",
+    "matchPoints": "승점",
+    "gameDiff": "세트득실",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "KO 득실",
+    "reportScore": "결과 보고",
+    "confirmScore": "결과 승인"
+  },
+  "disputes": {
+    "title": "커미셔너 분쟁 조정 콘솔",
+    "selfRecusalActive": "기피 규정 적용: 경기 참가자는 본인 경기를 판정할 수 없습니다.",
+    "emergencyRematchValve": "긴급 재경기 밸브",
+    "rematchTokenLabel": "비공개 재경기 토큰",
+    "orphanTransferTitle": "공석 로스터 인계",
+    "justificationRequired": "감사 사유 필수 (15자 이상)"
+  },
+  "trades": {
+    "title": "트레이드 머신 및 공정성 지수",
+    "fairnessIndex": "공정성 지수",
+    "saveDraftButton": "비공개 초안 저장",
+    "proposeButton": "트레이드 제안",
+    "acceptExecuteButton": "수락 및 실행",
+    "draftBlindnessNote": "초안 트레이드는 상대 및 커미셔너에게 공개되지 않습니다."
+  },
+  "waivers": {
+    "title": "블라인드 웨이버",
+    "fabRemaining": "잔여 FAB",
+    "submitClaim": "블라인드 입찰 제출",
+    "processBatch": "대기 웨이버 일괄 처리"
+  },
+  "presets": {
+    "title": "커뮤니티 프리셋 라이브러리",
+    "lifecycleDraft": "초안",
+    "lifecyclePublished": "게시됨 (버전 잠금)",
+    "lifecycleArchived": "보관됨",
+    "publishButton": "게시 및 버전 잠금",
+    "cloneToWizardButton": "리그 마법사로 복제"
+  },
+  "adminRegistry": {
+    "title": "플랫폼 관리자 포맷 레지스트리",
+    "forbiddenBanner": "403 · 플랫폼 관리자 권한이 필요합니다",
+    "uploadRegulationButton": "레귤레이션 풀 게시",
+    "gimmickQuarantineTitle": "배틀 기믹 격리 플래그"
+  },
+  "mobile": {
+    "draftTicker": "모바일 드래프트 보드",
+    "matchSummary": "모바일 매치 허브",
+    "activeRoster": "모바일 로스터",
+    "alertsFeed": "브로드캐스트 알림",
+    "stickySpeciesHeader": "포켓몬"
   }
 }

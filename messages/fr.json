@@ -22,7 +22,9 @@
     "alerts": "Alertes",
     "standings": "Classement",
     "trades": "Échanges",
-    "governance": "Gouvernance"
+    "governance": "Gouvernance",
+    "presets": "Préréglages",
+    "admin": "Registre des Formats"
   },
   "ticker": {
     "windowLabel": "FENÊTRE REG M-D",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "Dracaufite Y",
     "itemAssaultVest": "Veste de Combat",
     "itemMetagrossite": "Métalossite"
+  },
+  "wizard": {
+    "title": "Créer et Verrouiller le Règlement",
+    "stepPrefix": "Étape",
+    "lockAction": "Créer et Verrouiller",
+    "poolMathOk": "Le pool légal couvre tous les emplacements d'équipe.",
+    "clonedPresetBadge": "Préréglage Publié Cloné",
+    "shaDigestLabel": "Empreinte SHA-256 Canonique"
+  },
+  "draftRoom": {
+    "title": "Salle de Draft en Direct et Asynchrone",
+    "onTheClock": "Au Tour",
+    "queueTitle": "File de Priorité Privée",
+    "snipeAlert": "Cible Draftée par un Adversaire",
+    "synergyTitle": "Couverture des Types & Vitesses",
+    "autoPickNote": "Auto-sélection active en fin de chrono"
+  },
+  "matchHub": {
+    "title": "Centre des Matchs & Calendrier",
+    "statusScheduled": "PROGRAMMÉ",
+    "statusOtsSealed": "OTS SCELLÉE",
+    "statusOtsRevealed": "OTS RÉVÉLÉE",
+    "statusDisputed": "LITIGE",
+    "statusFinal": "TERMINÉ"
+  },
+  "otsReveal": {
+    "title": "Portail Open Team Sheet",
+    "sealedWarning": "La fiche adverse reste scellée jusqu'au double verrouillage.",
+    "revealedBanner": "Révélation Simultanée OTS Active",
+    "speedLadderTitle": "Échelle Combinée des Vitesses",
+    "lockButton": "Valider et Verrouiller l'OTS"
+  },
+  "scheduling": {
+    "title": "Grille de Disponibilités When2Meet",
+    "mutualOverlap": "Créneaux Communs",
+    "lockTimeButton": "Verrouiller l'Horaire",
+    "downloadIcsButton": "Télécharger .ics",
+    "requestExtension": "Demander un Délai",
+    "activityProof": "Journal de Coordination"
+  },
+  "standings": {
+    "title": "Classement & Départage en Cascade",
+    "rank": "Rang",
+    "matchPoints": "Pts",
+    "gameDiff": "Diff-M",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "Diff-KO",
+    "reportScore": "Déclarer le Score",
+    "confirmScore": "Confirmer le Score"
+  },
+  "disputes": {
+    "title": "Console des Litiges Commissaire",
+    "selfRecusalActive": "Récusation active : un participant ne peut pas arbitrer son propre match.",
+    "emergencyRematchValve": "Valve de Rematch d'Urgence",
+    "rematchTokenLabel": "Jeton Privé de Rematch",
+    "orphanTransferTitle": "Transfert d'Équipe Orpheline",
+    "justificationRequired": "Justification obligatoire (15+ caractères)"
+  },
+  "trades": {
+    "title": "Moteur d'Échanges & Indice d'Équité",
+    "fairnessIndex": "Indice d'Équité",
+    "saveDraftButton": "Enregistrer Brouillon Privé",
+    "proposeButton": "Proposer l'Échange",
+    "acceptExecuteButton": "Accepter et Exécuter",
+    "draftBlindnessNote": "Les brouillons restent strictement cachés aux adversaires et commissaires."
+  },
+  "waivers": {
+    "title": "Ballotage à l'Aveugle",
+    "fabRemaining": "Budget FAB Restant",
+    "submitClaim": "Soumettre Offre Aveugle",
+    "processBatch": "Traiter les Demandes"
+  },
+  "presets": {
+    "title": "Bibliothèque de Préréglages Communautaires",
+    "lifecycleDraft": "Brouillon",
+    "lifecyclePublished": "Publié (Verrouillé)",
+    "lifecycleArchived": "Archivé",
+    "publishButton": "Publier et Verrouiller",
+    "cloneToWizardButton": "Cloner vers l'Assistant"
+  },
+  "adminRegistry": {
+    "title": "Registre des Formats Administrateur",
+    "forbiddenBanner": "403 · Accès Administrateur Plateforme requis",
+    "uploadRegulationButton": "Publier le Règlement",
+    "gimmickQuarantineTitle": "Drapeaux de Quarantaine des Mécaniques"
+  },
+  "mobile": {
+    "draftTicker": "Draft Mobile",
+    "matchSummary": "Matchs Mobile",
+    "activeRoster": "Équipe Mobile",
+    "alertsFeed": "Flux d'Alertes",
+    "stickySpeciesHeader": "Espèce"
   }
 }

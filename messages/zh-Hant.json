@@ -22,7 +22,9 @@
     "alerts": "提醒",
     "standings": "戰績表",
     "trades": "交易",
-    "governance": "治理"
+    "governance": "治理",
+    "presets": "預設範本",
+    "admin": "賽制註冊中心"
   },
   "ticker": {
     "windowLabel": "規則 M-D 期間",
@@ -102,5 +104,98 @@
     "itemCharizarditeY": "噴火龍進化石Y",
     "itemAssaultVest": "突擊背心",
     "itemMetagrossite": "巨金怪進化石"
+  },
+  "wizard": {
+    "title": "建立並鎖定聯賽規則",
+    "stepPrefix": "步驟",
+    "lockAction": "建立並鎖定規則",
+    "poolMathOk": "合法寶可夢池滿足所有陣容席次。",
+    "clonedPresetBadge": "已複製已發布範本",
+    "shaDigestLabel": "規範 SHA-256 規則雜湊"
+  },
+  "draftRoom": {
+    "title": "即時與非同步選秀指揮室",
+    "onTheClock": "目前輪次",
+    "queueTitle": "私密優先佇列",
+    "snipeAlert": "佇列目標已被對手選走",
+    "synergyTitle": "屬性聯防與速度線分析",
+    "autoPickNote": "逾時自動選秀已啟用"
+  },
+  "matchHub": {
+    "title": "對戰中心與賽程",
+    "statusScheduled": "已排程",
+    "statusOtsSealed": "OTS已密封",
+    "statusOtsRevealed": "OTS已公開",
+    "statusDisputed": "爭議中",
+    "statusFinal": "已完賽"
+  },
+  "otsReveal": {
+    "title": "公開隊伍表同步解鎖閘門",
+    "sealedWarning": "雙方鎖定或開賽時間到達前對手隊伍嚴格密封。",
+    "revealedBanner": "OTS 同步公開已啟用",
+    "speedLadderTitle": "雙方合併速度線對比",
+    "lockButton": "驗證並鎖定隊伍表"
+  },
+  "scheduling": {
+    "title": "When2Meet 可用時段網格",
+    "mutualOverlap": "共同空檔時段",
+    "lockTimeButton": "鎖定比賽時間",
+    "downloadIcsButton": "下載 .ics 行事曆",
+    "requestExtension": "申請延期",
+    "activityProof": "約戰聯繫紀錄"
+  },
+  "standings": {
+    "title": "積分榜與遞進平手裁決",
+    "rank": "排名",
+    "matchPoints": "積分",
+    "gameDiff": "淨勝局",
+    "swissOwp": "OWP",
+    "swissOowp": "OOWP",
+    "koDiff": "擊倒差",
+    "reportScore": "回報比分",
+    "confirmScore": "確認比分"
+  },
+  "disputes": {
+    "title": "專員爭議裁決控制台",
+    "selfRecusalActive": "迴避條款生效：參賽專員不得裁決自身比賽。",
+    "emergencyRematchValve": "緊急重賽閥門",
+    "rematchTokenLabel": "私密重賽權杖",
+    "orphanTransferTitle": "空缺陣容轉移",
+    "justificationRequired": "須填寫稽核理由（至少15字元）"
+  },
+  "trades": {
+    "title": "獨立交易評估引擎",
+    "fairnessIndex": "公平指數",
+    "saveDraftButton": "儲存私密草稿",
+    "proposeButton": "提出交易",
+    "acceptExecuteButton": "接受並執行",
+    "draftBlindnessNote": "草稿交易對對手與專員嚴格保密。"
+  },
+  "waivers": {
+    "title": "盲標自由球員",
+    "fabRemaining": "剩餘 FAB",
+    "submitClaim": "送出盲標申請",
+    "processBatch": "批次結算 Waiver"
+  },
+  "presets": {
+    "title": "社群預設範本庫",
+    "lifecycleDraft": "草稿",
+    "lifecyclePublished": "已發布（版本鎖定）",
+    "lifecycleArchived": "已封存",
+    "publishButton": "發布並鎖定版本",
+    "cloneToWizardButton": "複製至建賽精靈"
+  },
+  "adminRegistry": {
+    "title": "平台管理員賽制註冊中心",
+    "forbiddenBanner": "403 · 需要平台管理員權限",
+    "uploadRegulationButton": "發布賽制池",
+    "gimmickQuarantineTitle": "對戰機制隔離旗標"
+  },
+  "mobile": {
+    "draftTicker": "行動端選秀板",
+    "matchSummary": "行動端對戰中心",
+    "activeRoster": "行動端陣容",
+    "alertsFeed": "廣播提醒",
+    "stickySpeciesHeader": "寶可夢"
   }
 }
