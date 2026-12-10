@@ -88,8 +88,16 @@ export default async function ArenaOverviewPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/draft"
+            href="/leagues/new"
+            data-testid="create-league-cta"
             className="inline-flex h-10 items-center gap-2 rounded-sm bg-crimson px-4 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-crimson/90"
+          >
+            <Crown className="size-4" aria-hidden="true" />
+            Create League
+          </Link>
+          <Link
+            href="/draft"
+            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:bg-background"
           >
             <Layers className="size-4" aria-hidden="true" />
             {tDash("liveDraftCta")}

@@ -259,6 +259,51 @@ VALUES
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000020', TRUE, 20, 'S')
 ON CONFLICT (regulation_id, species_id) DO NOTHING;
 
+-- Expand Regulation Set M-D pool to 200 legal species so 15–16 coach leagues
+-- (up to 16 × 12 = 192 roster slots) pass pool-size validation cleanly.
+INSERT INTO public.species_catalog (
+  id, dex_number, slug, name_en, form_name, localized_names,
+  type_primary, type_secondary, base_stats, abilities,
+  is_restricted, is_mythical, is_mega, base_species_slug, sprite_path
+)
+SELECT
+  ('30000000-0000-0000-0000-' || lpad(gs::text, 12, '0'))::uuid,
+  1100 + gs,
+  'reg-md-pool-' || lpad(gs::text, 3, '0'),
+  'Champions Entry #' || lpad(gs::text, 3, '0'),
+  NULL,
+  '{}'::jsonb,
+  (ARRAY['Fire','Water','Grass','Electric','Dragon','Steel','Fairy','Ghost','Dark','Fighting','Ground','Psychic'])[1 + (gs % 12)],
+  (ARRAY[NULL,'Flying','Poison','Ice','Rock','Bug'])[1 + (gs % 6)],
+  jsonb_build_object(
+    'hp', 75 + (gs % 30),
+    'atk', 75 + ((gs * 3) % 45),
+    'def', 70 + ((gs * 5) % 40),
+    'spa', 75 + ((gs * 7) % 45),
+    'spd', 70 + ((gs * 11) % 40),
+    'spe', 60 + ((gs * 13) % 60)
+  ),
+  ARRAY['Inner Focus', 'Intimidate'],
+  FALSE,
+  FALSE,
+  FALSE,
+  NULL,
+  ((gs % 800) + 1)::text || '.png'
+FROM generate_series(21, 200) AS gs
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.regulation_legal_pools (
+  regulation_id, species_id, is_legal, default_point_cost, default_tier
+)
+SELECT
+  '20000000-0000-0000-0000-000000000001'::uuid,
+  ('30000000-0000-0000-0000-' || lpad(gs::text, 12, '0'))::uuid,
+  TRUE,
+  4 + (gs % 11),
+  (ARRAY['B','C','D'])[1 + (gs % 3)]
+FROM generate_series(21, 200) AS gs
+ON CONFLICT (regulation_id, species_id) DO NOTHING;
+
 -- ----------------------------------------------------------------------------
 -- 5. Items Catalog (Competitive Held Items + Mega Stones + Quarantined Z-Crystal)
 -- ----------------------------------------------------------------------------
