@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { CheckCircle2, Layers, Lock, ShieldCheck, ShieldOff } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { attemptMutateLockedConfigAction } from "@/app/[locale]/(desktop)/leagues/new/actions";
 import type { LeagueRulesetConfig } from "@/lib/governance/league-config";
@@ -131,18 +132,28 @@ export function LockedLeaguePanel({
             </h2>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            data-testid="verify-immutability-lock-btn"
-            disabled={testingLock}
-            onClick={handleVerifyLock}
-          >
-            <ShieldOff className="size-4 text-crimson" aria-hidden="true" />
-            {testingLock
-              ? "Testing Lock..."
-              : "Test Post-Lock Mutation Block"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/leagues/${league.id}/draft`}
+              data-testid="enter-draft-war-room-link"
+              className="inline-flex h-9 items-center gap-2 rounded-sm bg-crimson px-3 text-xs font-semibold text-white transition-colors duration-150 ease-out hover:bg-crimson/90"
+            >
+              <Layers className="size-4" aria-hidden="true" />
+              Enter Draft War Room
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="verify-immutability-lock-btn"
+              disabled={testingLock}
+              onClick={handleVerifyLock}
+            >
+              <ShieldOff className="size-4 text-crimson" aria-hidden="true" />
+              {testingLock
+                ? "Testing Lock..."
+                : "Test Post-Lock Mutation Block"}
+            </Button>
+          </div>
         </div>
 
         <div className="mt-3">

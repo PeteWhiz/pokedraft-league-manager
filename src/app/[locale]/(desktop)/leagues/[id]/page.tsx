@@ -3,20 +3,24 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { LockedLeaguePanel } from "@/components/league/locked-league-panel";
 import type { LeagueRulesetConfig } from "@/lib/governance/league-config";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default async function LeagueDetailPage({
   params,
 }: {
-  params: Promise<{ locale: string; slug: string }>;
+  params: Promise<{ locale: string; id: string }>;
 }) {
-  const { slug } = await params;
+  const { id } = await params;
   const supabase = await createServerSupabaseClient();
 
+  const column = UUID_REGEX.test(id) ? "id" : "slug";
   const { data: league, error } = await supabase
     .from("leagues")
     .select(
       "id, slug, name, status, visibility, accent_color, config, ruleset_hash, locked_at"
     )
-    .eq("slug", slug)
+    .eq(column, id)
     .maybeSingle();
 
   if (error || !league) {

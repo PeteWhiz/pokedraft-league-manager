@@ -182,6 +182,22 @@ export function StagingHarnessDrawer() {
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                data-testid="qa-process-timeouts-btn"
+                disabled={busyAction !== null}
+                onClick={() =>
+                  runQaAction(
+                    "process-timeouts",
+                    "/api/qa/process-draft-timeouts",
+                    undefined,
+                    true
+                  )
+                }
+                className="h-8 rounded-sm border border-info/50 bg-info/15 px-3 font-semibold text-info transition-colors duration-150 ease-out hover:bg-info/25 disabled:opacity-50"
+              >
+                Process Draft Timeouts
+              </button>
             </section>
 
             {/* Environment Reset */}
