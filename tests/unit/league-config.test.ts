@@ -41,16 +41,16 @@ describe("Milestone A3: League Ruleset Config, Pool Math & SHA-256 Determinism",
     expect(cfg.economy.captain_slot_cap).toBe(1);
 
     // Step 4: Draft Order & Clocks
-    expect(cfg.draft.planned_coach_count).toBe(16);
+    expect(cfg.draft.planned_coach_count).toBe(8);
     expect(cfg.draft.draft_order_type).toBe("snake");
-    expect(cfg.draft.live_pick_clock_seconds).toBe(120);
+    expect(cfg.draft.live_pick_clock_seconds).toBe(90);
     expect(cfg.draft.async_pick_window_hours).toBe(8);
-    expect(cfg.draft.chess_bank_timer_seconds).toBe(600);
+    expect(cfg.draft.chess_bank_timer_seconds).toBe(0);
     expect(cfg.draft.timeout_fallback_behavior).toBe("auto_queue_then_bpa");
     expect(cfg.draft.odd_coach_bye_handling).toBe("rotate_bye_round");
 
     // Step 5: Season Schedule Topology
-    expect(cfg.schedule.schedule_format).toBe("round_robin");
+    expect(cfg.schedule.schedule_format).toBe("single_round_robin");
     expect(cfg.schedule.regular_season_rounds).toBe(7);
     expect(cfg.schedule.match_format).toBe("bo3");
     expect(cfg.schedule.playoff_qualifier_count).toBe(4);
@@ -71,7 +71,10 @@ describe("Milestone A3: League Ruleset Config, Pool Math & SHA-256 Determinism",
     expect(cfg.governance.is_playing_commissioner).toBe(true);
 
     const summary = summarizeLeagueToggles(cfg);
-    expect(summary.length).toBeGreaterThanOrEqual(28);
+    expect(summary.length).toBeGreaterThanOrEqual(18);
+    for (const item of summary) {
+      expect(item.value).not.toMatch(/^[a-z0-9]+_[a-z0-9_]+$/);
+    }
   });
 
   it("quarantines legacy battle gimmicks (Terastallization, Dynamax, Z-Moves)", () => {

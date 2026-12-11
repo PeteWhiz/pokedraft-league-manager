@@ -1,13 +1,12 @@
-import {
-  CheckCircle2,
-  Crown,
-  Layers,
-  Lock,
-  ShieldAlert,
-  Swords,
-} from "lucide-react";
+import { Crown, Lock, LogIn, ShieldAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  OnboardingHome,
+  type OnboardingLeagueCard,
+  type PendingInviteCard,
+} from "@/components/home/onboarding-home";
 
 const SPRITE_BASE_URL =
   process.env.NEXT_PUBLIC_SPRITE_CDN_BASE_URL ??
@@ -60,15 +59,104 @@ const FEATURED_POOL = [
   },
 ] as const;
 
-export default async function ArenaOverviewPage() {
+export default async function HomePage() {
   const tCommon = await getTranslations("common");
   const tDash = await getTranslations("dashboard");
   const tEntities = await getTranslations("entities");
 
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    const displayName =
+      (typeof user.user_metadata?.display_name === "string" &&
+        user.user_metadata.display_name) ||
+      (typeof user.user_metadata?.full_name === "string" &&
+        user.user_metadata.full_name) ||
+      user.email?.split("@")[0] ||
+      "Coach";
+
+    const { data: memberRows } = await supabase
+      .from("league_members")
+      .select(
+        "league_id, role, team_name, leagues ( id, slug, name, description, status, icon_url, banner_url )"
+      )
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .order("joined_at", { ascending: false });
+
+    const leagueIds = (memberRows ?? []).map((m) => m.league_id);
+    const draftStatusByLeague = new Map<string, string>();
+
+    if (leagueIds.length > 0) {
+      const { data: sessionRows } = await supabase
+        .from("draft_sessions")
+        .select("league_id, status, created_at")
+        .in("league_id", leagueIds)
+        .order("created_at", { ascending: false });
+
+      for (const s of sessionRows ?? []) {
+        if (!draftStatusByLeague.has(s.league_id)) {
+          draftStatusByLeague.set(s.league_id, s.status);
+        }
+      }
+    }
+
+    const leagues: OnboardingLeagueCard[] = (memberRows ?? [])
+      .map((row) => {
+        const lg = Array.isArray(row.leagues) ? row.leagues[0] : row.leagues;
+        if (!lg) return null;
+        return {
+          id: lg.id,
+          slug: lg.slug,
+          name: lg.name,
+          description: lg.description,
+          status: lg.status,
+          role: row.role,
+          teamName: row.team_name,
+          iconUrl: lg.icon_url,
+          bannerUrl: lg.banner_url,
+          draftStatus: draftStatusByLeague.get(lg.id) ?? null,
+        };
+      })
+      .filter((x): x is OnboardingLeagueCard => x !== null);
+
+    let pendingInvites: PendingInviteCard[] = [];
+    if (user.email) {
+      const { data: inviteRows } = await supabase
+        .from("league_invites")
+        .select("id, token, league_id, invited_email, leagues ( name )")
+        .eq("invite_type", "email")
+        .eq("status", "active")
+        .ilike("invited_email", user.email);
+
+      pendingInvites = (inviteRows ?? []).map((inv) => {
+        const lg = Array.isArray(inv.leagues) ? inv.leagues[0] : inv.leagues;
+        return {
+          id: inv.id,
+          token: inv.token,
+          leagueId: inv.league_id,
+          leagueName: lg?.name ?? "Invited Private League",
+          invitedEmail: inv.invited_email ?? user.email ?? "",
+        };
+      });
+    }
+
+    return (
+      <OnboardingHome
+        coachDisplayName={displayName}
+        leagues={leagues}
+        pendingInvites={pendingInvites}
+      />
+    );
+  }
+
+  // Logged Out: Public Arena Broadcast Landing Page (strictly hides all league tabs/flows)
   return (
-    <div className="flex flex-col gap-6">
-      {/* Arena Command Header Banner */}
-      <section className="flex flex-col justify-between gap-4 rounded-md border border-border bg-card p-5 md:flex-row md:items-center">
+    <div className="flex flex-col gap-6" data-testid="public-landing-page">
+      <section className="flex flex-col justify-between gap-4 rounded-md border border-border bg-card p-6 md:flex-row md:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-sm bg-crimson px-2 py-0.5 font-telemetry text-[11px] font-bold text-white">
@@ -88,31 +176,17 @@ export default async function ArenaOverviewPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/leagues/new"
-            data-testid="create-league-cta"
+            href="/login"
+            data-testid="landing-sign-in-cta"
             className="inline-flex h-10 items-center gap-2 rounded-sm bg-crimson px-4 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-crimson/90"
           >
-            <Crown className="size-4" aria-hidden="true" />
-            Create League
-          </Link>
-          <Link
-            href="/draft"
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:bg-background"
-          >
-            <Layers className="size-4" aria-hidden="true" />
-            {tDash("liveDraftCta")}
-          </Link>
-          <Link
-            href="/matches"
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border bg-secondary px-4 text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:bg-background"
-          >
-            <Swords className="size-4" aria-hidden="true" />
-            {tDash("openMatchesCta")}
+            <LogIn className="size-4" aria-hidden="true" />
+            {tCommon("signIn")} (Google / Discord)
           </Link>
         </div>
       </section>
 
-      {/* Featured Regulation Set M-D Pool */}
+      {/* Featured Regulation Set M-D Competitive Pool */}
       <section className="flex flex-col gap-3">
         <div>
           <h2 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">
@@ -147,7 +221,6 @@ export default async function ArenaOverviewPage() {
                   </h3>
                 </div>
 
-                {/* Pokémon Sprite strictly from NEXT_PUBLIC_SPRITE_CDN_BASE_URL with object-contain */}
                 <div className="flex size-16 shrink-0 items-center justify-center rounded-sm border border-border bg-secondary p-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -200,143 +273,28 @@ export default async function ArenaOverviewPage() {
         </div>
       </section>
 
-      {/* Playoff Bracket Preview (Slot #3 for --league-accent connector lines) & Governance */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-md border border-border bg-card p-5 lg:col-span-7">
-          <div>
-            <h2 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">
-              {tDash("bracketHeading")}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {tDash("bracketSubheading")}
-            </p>
+      {/* Integrity Pillars */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-md border border-border bg-card p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ShieldAlert className="size-4 text-emerald" aria-hidden="true" />
+            {tDash("rlsStatusTitle")}
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {tDash("rlsStatusBody")}
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-11">
-            {/* Semifinals */}
-            <div className="flex flex-col gap-3 sm:col-span-5">
-              <div className="rounded-md border border-border bg-secondary p-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-foreground">
-                    <span className="mr-1.5 font-telemetry text-gold">1z</span>
-                    Crimson Vanguard
-                  </span>
-                  <span className="font-telemetry font-bold text-emerald">2</span>
-                </div>
-                <div className="my-1.5 h-px bg-border" />
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    <span className="mr-1.5 font-telemetry text-muted-foreground">
-                      4x
-                    </span>
-                    Delta Tailwind
-                  </span>
-                  <span className="font-telemetry text-muted-foreground">1</span>
-                </div>
-              </div>
-
-              <div className="rounded-md border border-border bg-secondary p-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-foreground">
-                    <span className="mr-1.5 font-telemetry text-gold">2x</span>
-                    Alpha Sunroom
-                  </span>
-                  <span className="font-telemetry font-bold text-amber">1</span>
-                </div>
-                <div className="my-1.5 h-px bg-border" />
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">
-                    <span className="mr-1.5 font-telemetry text-muted-foreground">
-                      3x
-                    </span>
-                    Beta Rainroom
-                  </span>
-                  <span className="font-telemetry text-amber">1</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Playoff Bracket Connector Lines (Approved --league-accent slot #3) */}
-            <div
-              aria-hidden="true"
-              className="hidden h-28 items-center sm:col-span-1 sm:flex"
-            >
-              <div
-                className="h-full w-1/2 border-y-2 border-r-2"
-                style={{ borderColor: "var(--league-accent)" }}
-              />
-              <div
-                className="h-0.5 w-1/2"
-                style={{ backgroundColor: "var(--league-accent)" }}
-              />
-            </div>
-
-            {/* Grand Finals */}
-            <div className="rounded-md border border-border bg-secondary p-3 sm:col-span-5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-gold">
-                <span>GRAND FINALS · BO3</span>
-                <span className="rounded-sm border border-amber/40 bg-amber/15 px-1.5 py-0.5 font-telemetry text-amber">
-                  {tCommon("statusPending")}
-                </span>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-xs">
-                <span className="font-medium text-foreground">
-                  Crimson Vanguard
-                </span>
-                <span className="font-telemetry text-muted-foreground">—</span>
-              </div>
-              <div className="my-1.5 h-px bg-border" />
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">TBD (SF2 Winner)</span>
-                <span className="font-telemetry text-muted-foreground">—</span>
-              </div>
-            </div>
+        <div className="rounded-md border border-border bg-card p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Lock className="size-4 text-gold" aria-hidden="true" />
+            {tDash("lockStatusTitle")}
           </div>
-        </section>
-
-        {/* Governance & Integrity Telemetry */}
-        <section className="flex flex-col gap-3 rounded-md border border-border bg-card p-5 lg:col-span-5">
-          <h2 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">
-            {tDash("governanceHeading")}
-          </h2>
-
-          <div className="flex flex-col gap-3">
-            <div className="rounded-md border border-border bg-secondary p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <ShieldAlert
-                    className="size-4 text-emerald"
-                    aria-hidden="true"
-                  />
-                  {tDash("rlsStatusTitle")}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-sm border border-emerald/40 bg-emerald/15 px-1.5 py-0.5 font-telemetry text-[10px] font-bold text-emerald">
-                  <CheckCircle2 className="size-3" aria-hidden="true" />
-                  {tCommon("statusConfirmed")}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                {tDash("rlsStatusBody")}
-              </p>
-            </div>
-
-            <div className="rounded-md border border-border bg-secondary p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Lock className="size-4 text-gold" aria-hidden="true" />
-                  {tDash("lockStatusTitle")}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-sm border border-gold/40 bg-gold/15 px-1.5 py-0.5 font-telemetry text-[10px] font-bold text-gold">
-                  LOCKED
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                {tDash("lockStatusBody")}
-              </p>
-            </div>
-          </div>
-        </section>
-      </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {tDash("lockStatusBody")}
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

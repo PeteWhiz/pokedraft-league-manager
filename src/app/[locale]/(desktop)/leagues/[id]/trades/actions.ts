@@ -7,6 +7,17 @@ import {
   evaluateTradeFairness,
   type TradeAssetInput,
 } from "@/lib/analytics/trade-fairness";
+import {
+  DEFAULT_TIEBREAKER_CASCADE,
+  type LeagueRulesetConfig,
+} from "@/lib/governance/league-config";
+import type { CompletedMatchRecord, ScoringModel } from "@/lib/engine/scoring-models";
+import {
+  computeInverseStandingsWaiverOrder,
+  computeStandings,
+  type SeasonCoach,
+  type TiebreakerKey,
+} from "@/lib/engine/tiebreakers";
 
 const uuidSchema = z
   .string()
@@ -103,7 +114,7 @@ export async function proposeTradeAction(rawInput: unknown) {
 
   const { data: league } = await supabase
     .from("leagues")
-    .select("regulation_id")
+    .select("regulation_id, config")
     .eq("id", leagueId)
     .single();
 
@@ -202,6 +213,52 @@ export async function proposeTradeAction(rawInput: unknown) {
       ok: false as const,
       error: "One or more selected roster Pokémon are no longer active.",
     };
+  }
+
+  const economyCfg = ((league?.config ?? {}) as Partial<LeagueRulesetConfig>)
+    .economy;
+  const minRoster = economyCfg?.min_roster_size ?? 6;
+  const maxRoster = economyCfg?.max_roster_size ?? 12;
+  const propResultCount =
+    propRows.length - propGiving.length + recipGiving.length;
+  const recipResultCount =
+    recipRows.length - recipGiving.length + propGiving.length;
+
+  if (
+    propResultCount < minRoster ||
+    propResultCount > maxRoster ||
+    recipResultCount < minRoster ||
+    recipResultCount > maxRoster
+  ) {
+    return {
+      ok: false as const,
+      error: `Trade violates league roster size limits (${minRoster}-${maxRoster} Pokémon per coach).`,
+    };
+  }
+
+  if (economyCfg?.economy_mode === "point_budget") {
+    const budgetCap = economyCfg.point_budget_cap ?? 100;
+    const calcAfterPoints = (
+      rows: typeof propRows,
+      give: typeof propGiving,
+      receive: typeof recipGiving
+    ) => {
+      const giveSet = new Set(give.map((g) => g.id));
+      const keptPoints = rows
+        .filter((r) => !giveSet.has(r.id))
+        .reduce((acc, r) => acc + toAsset(r).pointCost, 0);
+      const recvPoints = receive.reduce((acc, r) => acc + toAsset(r).pointCost, 0);
+      return keptPoints + recvPoints;
+    };
+
+    const propPts = calcAfterPoints(propRows, propGiving, recipGiving);
+    const recipPts = calcAfterPoints(recipRows, recipGiving, propGiving);
+    if (propPts > budgetCap || recipPts > budgetCap) {
+      return {
+        ok: false as const,
+        error: `Trade exceeds league Point-Buy budget cap (${budgetCap} pts).`,
+      };
+    }
   }
 
   const fairness = evaluateTradeFairness({
@@ -380,6 +437,32 @@ export async function submitWaiverClaimAction(rawInput: unknown) {
     };
   }
 
+  if (!dropRosterId) {
+    const [{ data: leagueRow }, { count: activeRosterCount }] =
+      await Promise.all([
+        supabase
+          .from("leagues")
+          .select("config")
+          .eq("id", leagueId)
+          .single(),
+        supabase
+          .from("rosters")
+          .select("id", { count: "exact", head: true })
+          .eq("league_id", leagueId)
+          .eq("member_id", member.id)
+          .eq("is_active", true),
+      ]);
+    const maxRoster =
+      ((leagueRow?.config ?? {}) as Partial<LeagueRulesetConfig>).economy
+        ?.max_roster_size ?? 12;
+    if ((activeRosterCount ?? 0) >= maxRoster) {
+      return {
+        ok: false as const,
+        error: `Roster is at maximum capacity (${maxRoster}); select a Pokémon to drop.`,
+      };
+    }
+  }
+
   const { data: claim, error } = await supabase
     .from("waiver_claims")
     .insert({
@@ -419,15 +502,100 @@ export async function processLeagueWaiversAction(leagueIdRaw: unknown) {
     return { ok: false as const, error: "Authentication required." };
   }
 
+  const leagueId = parsed.data;
+  const [{ data: leagueRow }, { data: membersRows }, { data: roundsRows }, { data: matchesRows }] =
+    await Promise.all([
+      supabase
+        .from("leagues")
+        .select("config")
+        .eq("id", leagueId)
+        .single(),
+      supabase
+        .from("league_members")
+        .select("id, team_name, seed, conference, division, is_playing")
+        .eq("league_id", leagueId)
+        .eq("status", "active"),
+      supabase
+        .from("rounds")
+        .select("id, round_number")
+        .eq("league_id", leagueId),
+      supabase
+        .from("matches")
+        .select(
+          "id, round_id, coach_a_member_id, coach_b_member_id, is_bye, best_of, status, winner_member_id, coach_a_games_won, coach_b_games_won"
+        )
+        .eq("league_id", leagueId),
+    ]);
+
+  const config = (leagueRow?.config ?? {}) as Partial<LeagueRulesetConfig>;
+  const roundNumById = new Map((roundsRows ?? []).map((r) => [r.id, r.round_number]));
+  const seasonCoaches: SeasonCoach[] = (membersRows ?? [])
+    .filter((m) => m.is_playing)
+    .map((m, idx) => ({
+      memberId: m.id,
+      teamName: m.team_name,
+      seed: m.seed ?? idx + 1,
+      conference: m.conference ?? null,
+      division: m.division ?? null,
+    }));
+
+  const completedMatches: CompletedMatchRecord[] = (matchesRows ?? [])
+    .filter(
+      (m) =>
+        m.status === "completed" ||
+        m.status === "forfeit" ||
+        m.status === "bye"
+    )
+    .map((m) => ({
+      matchId: m.id,
+      roundNumber: roundNumById.get(m.round_id) ?? 1,
+      coachAMemberId: m.coach_a_member_id,
+      coachBMemberId: m.coach_b_member_id,
+      isBye: m.is_bye,
+      bestOf: (m.best_of as 1 | 3 | 5) ?? 3,
+      status:
+        m.status === "bye"
+          ? "bye"
+          : m.status === "forfeit"
+            ? m.winner_member_id === null
+              ? "double_game_loss"
+              : "forfeit"
+            : "completed",
+      winnerMemberId: m.winner_member_id,
+      coachAGamesWon: m.coach_a_games_won,
+      coachBGamesWon: m.coach_b_games_won,
+      games: [],
+    }));
+
+  const standingsRes = computeStandings({
+    coaches: seasonCoaches,
+    matches: completedMatches,
+    scoringModel: (config.scoring?.scoring_model ?? "weighted_bo3") as ScoringModel,
+    tiebreakerCascade:
+      (config.scoring?.tiebreaker_cascade as readonly TiebreakerKey[]) ??
+      DEFAULT_TIEBREAKER_CASCADE,
+    threeWayH2hMiniLeague: config.scoring?.three_way_h2h_mini_league ?? true,
+    swissOwpExcludeByes: config.scoring?.swiss_owp_exclude_byes ?? true,
+    indirectKoAttribution: config.scoring?.indirect_ko_attribution ?? true,
+    remainingRounds: 0,
+    qualifierCount: config.schedule?.playoff_qualifier_count ?? 4,
+  });
+
+  const reverseStandingsOrder = computeInverseStandingsWaiverOrder(
+    standingsRes.rows
+  );
+
   const { data, error } = await supabase.rpc("process_waiver_claims", {
-    p_league_id: parsed.data,
+    p_league_id: leagueId,
+    p_reverse_standings_order:
+      reverseStandingsOrder.length > 0 ? reverseStandingsOrder : null,
   });
 
   if (error) {
     return { ok: false as const, error: error.message };
   }
 
-  revalidateTradePaths(parsed.data);
+  revalidateTradePaths(leagueId);
   return {
     ok: true as const,
     result: data as { approved_count: number; rejected_count: number },

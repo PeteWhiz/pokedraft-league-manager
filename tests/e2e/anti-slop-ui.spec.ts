@@ -175,18 +175,8 @@ test.describe("QA-UI-01 & QA-UI-03: Arena Broadcast Anti-Slop & Responsive Shell
           // Desktop rail hidden on mobile
           await expect(page.getByTestId("left-nav-rail")).toBeHidden();
 
-          // Fixed 4-tab mobile bottom dock visible with >= 44x44px tap targets
-          const dock = page.getByTestId("mobile-bottom-dock");
-          await expect(dock).toBeVisible();
-
-          for (const tabId of ["draft", "match", "roster", "alerts"]) {
-            const tab = page.getByTestId(`mobile-dock-tab-${tabId}`);
-            await expect(tab).toBeVisible();
-            const box = await tab.boundingBox();
-            expect(box, `mobile tab ${tabId} bounding box`).not.toBeNull();
-            expect(box!.width).toBeGreaterThanOrEqual(44);
-            expect(box!.height).toBeGreaterThanOrEqual(44);
-          }
+          // Logged-out landing hides league-scoped bottom dock
+          await expect(page.getByTestId("mobile-bottom-dock")).toBeHidden();
         } else {
           // Mobile bottom dock hidden on desktop
           await expect(page.getByTestId("mobile-bottom-dock")).toBeHidden();

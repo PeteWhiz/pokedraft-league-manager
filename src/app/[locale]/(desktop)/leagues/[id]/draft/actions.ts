@@ -8,6 +8,7 @@ import {
   getNextTurnState,
   normalizeDraftOrderType,
 } from "@/lib/engine/draft-ordering";
+import { generateSeasonScheduleV2 } from "@/lib/engine/season-generator";
 import {
   computeEconomyState,
   validateDraftPickEconomy,
@@ -225,6 +226,13 @@ export async function submitDraftPickAction(
     return { ok: false, error: "Draft session not found." };
   }
 
+  if (draftSession.status !== "live") {
+    return {
+      ok: false,
+      error: "Draft session is currently paused or not live.",
+    };
+  }
+
   const { data: callerMember, error: memberError } = await supabase
     .from("league_members")
     .select("id, draft_budget_remaining, team_name")
@@ -417,7 +425,61 @@ export async function submitDraftPickAction(
     );
   }
 
+  if (nextTurn.isCompleted) {
+    const { data: playingMembers } = await supabase
+      .from("league_members")
+      .select("id, team_name, seed, conference, division")
+      .eq("league_id", leagueId)
+      .eq("status", "active")
+      .eq("is_playing", true)
+      .order("seed", { ascending: true, nullsFirst: false })
+      .order("joined_at", { ascending: true });
+
+    const scheduleCfg = ((league.config ?? {}) as {
+      schedule?: { schedule_format?: string; regular_season_rounds?: number };
+    }).schedule;
+    const coaches = (playingMembers ?? []).map((m, idx) => ({
+      memberId: m.id,
+      teamName: m.team_name,
+      seed: m.seed ?? idx + 1,
+      conference: m.conference ?? null,
+      division: m.division ?? null,
+    }));
+    if (coaches.length >= 2) {
+      const fmt = scheduleCfg?.schedule_format;
+      const generated = generateSeasonScheduleV2({
+        format:
+          fmt === "double_round_robin" ||
+          fmt === "custom_weeks" ||
+          fmt === "divisions_conferences" ||
+          fmt === "single_round_robin" ||
+          fmt === "round_robin" ||
+          fmt === "swiss" ||
+          fmt === "conferences"
+            ? fmt
+            : "single_round_robin",
+        coaches,
+        customWeeks: scheduleCfg?.regular_season_rounds,
+      });
+
+      const pairingsPayload = generated.map((pair) => ({
+        roundNumber: pair.roundNumber,
+        stage: pair.stage ?? "regular",
+        coachAMemberId: pair.coachAMemberId,
+        coachBMemberId: pair.coachBMemberId,
+        isBye: pair.isBye,
+      }));
+
+      await supabase.rpc("generate_league_schedule", {
+        p_league_id: leagueId,
+        p_pairings: pairingsPayload,
+      });
+    }
+  }
+
   revalidatePath(`/leagues/${leagueId}/draft`);
+  revalidatePath(`/leagues/${leagueId}`);
+  revalidatePath(`/leagues/${leagueId}/matches`);
 
   return {
     ok: true,

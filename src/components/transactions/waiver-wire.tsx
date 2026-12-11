@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import { CheckCircle2, Coins, EyeOff, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import {
   processLeagueWaiversAction,
   submitWaiverClaimAction,
@@ -35,6 +37,11 @@ interface WaiverWireProps {
   freeAgents: FreeAgentOption[];
   callerRosterDrops: Array<{ rosterId: string; nameEn: string }>;
   claims: WaiverClaimItem[];
+  waiverPriorityOrder?: Array<{
+    memberId: string;
+    teamName: string;
+    rank: number;
+  }>;
 }
 
 export function WaiverWire({
@@ -46,7 +53,9 @@ export function WaiverWire({
   freeAgents,
   callerRosterDrops,
   claims,
+  waiverPriorityOrder = [],
 }: WaiverWireProps) {
+  const locale = useLocale();
   const router = useRouter();
   const [addSpeciesId, setAddSpeciesId] = React.useState<string>(
     freeAgents[0]?.speciesId ?? ""
@@ -114,7 +123,7 @@ export function WaiverWire({
         <div className="flex items-center gap-2">
           <Coins className="size-4 text-gold" aria-hidden="true" />
           <h2 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">
-            Blind Waiver Wire ({waiverSystem.toUpperCase()})
+            Waiver Wire · {humanizeLabel(waiverSystem, locale)}
           </h2>
         </div>
 
@@ -138,6 +147,22 @@ export function WaiverWire({
           )}
         </div>
       </div>
+
+      {waiverPriorityOrder.length > 0 && (
+        <div
+          data-testid="waiver-priority-order"
+          className="mb-4 rounded-sm border border-border bg-secondary px-3 py-2 text-xs"
+        >
+          <span className="font-telemetry text-[11px] font-bold uppercase text-muted-foreground">
+            Inverse Standings Priority (Worst to Best):{" "}
+          </span>
+          <span className="text-foreground">
+            {waiverPriorityOrder
+              .map((entry) => `${entry.rank}. ${entry.teamName}`)
+              .join(" → ")}
+          </span>
+        </div>
+      )}
 
       {feedback && (
         <div className="mb-3 flex items-center gap-2 rounded-sm border border-emerald/40 bg-emerald/15 px-3 py-2 text-xs text-emerald">
@@ -238,8 +263,8 @@ export function WaiverWire({
               <span className="tabular-nums text-muted-foreground">
                 {c.faabBid} FAB
               </span>
-              <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-bold uppercase text-foreground">
-                {c.status}
+              <span className="rounded-sm border border-border bg-card px-2 py-0.5 font-bold text-foreground">
+                {humanizeLabel(c.status, locale)}
               </span>
             </div>
           </div>

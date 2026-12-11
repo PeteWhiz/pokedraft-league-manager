@@ -2,18 +2,22 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Info,
+  ShieldAlert,
   Swords,
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import type { StandingsRow } from "@/lib/engine/tiebreakers";
 import {
   confirmMatchResultAction,
+  overrideMatchResultAction,
   reportMatchResultAction,
 } from "@/app/[locale]/(desktop)/leagues/[id]/standings/actions";
 
@@ -38,6 +42,7 @@ interface StandingsTableProps {
   standings: StandingsRow[];
   indirectKoEnabled: boolean;
   callerMemberId: string | null;
+  isCommissioner?: boolean;
   matches: MatchReportCardItem[];
 }
 
@@ -48,6 +53,7 @@ interface DraftGameRow {
   coach_b_kos: number;
   coach_a_indirect_kos: number;
   coach_b_indirect_kos: number;
+  replay_url: string;
 }
 
 const DEFAULT_BO3_GAMES: DraftGameRow[] = [
@@ -58,6 +64,7 @@ const DEFAULT_BO3_GAMES: DraftGameRow[] = [
     coach_b_kos: 2,
     coach_a_indirect_kos: 1,
     coach_b_indirect_kos: 0,
+    replay_url: "",
   },
   {
     game_number: 2,
@@ -66,6 +73,7 @@ const DEFAULT_BO3_GAMES: DraftGameRow[] = [
     coach_b_kos: 4,
     coach_a_indirect_kos: 0,
     coach_b_indirect_kos: 0,
+    replay_url: "",
   },
   {
     game_number: 3,
@@ -74,6 +82,7 @@ const DEFAULT_BO3_GAMES: DraftGameRow[] = [
     coach_b_kos: 1,
     coach_a_indirect_kos: 1,
     coach_b_indirect_kos: 0,
+    replay_url: "",
   },
 ];
 
@@ -82,8 +91,10 @@ export function StandingsTable({
   standings,
   indirectKoEnabled,
   callerMemberId,
+  isCommissioner = false,
   matches,
 }: StandingsTableProps) {
+  const locale = useLocale();
   const router = useRouter();
   const [expandedMemberId, setExpandedMemberId] = React.useState<string | null>(
     null
@@ -91,6 +102,13 @@ export function StandingsTable({
   const [reportingMatchId, setReportingMatchId] = React.useState<string | null>(
     null
   );
+  const [overridingMatchId, setOverridingMatchId] = React.useState<string | null>(
+    null
+  );
+  const [overrideScorePreset, setOverrideScorePreset] = React.useState<
+    "2-0" | "2-1" | "0-2" | "1-2"
+  >("2-0");
+  const [overrideJustification, setOverrideJustification] = React.useState("");
   const [draftGames, setDraftGames] =
     React.useState<DraftGameRow[]>(DEFAULT_BO3_GAMES);
   const [submitting, setSubmitting] = React.useState(false);
@@ -99,11 +117,14 @@ export function StandingsTable({
     message: string;
   } | null>(null);
 
-  const callerMatches = matches.filter(
-    (m) =>
-      callerMemberId !== null &&
-      (m.coachAMemberId === callerMemberId || m.coachBMemberId === callerMemberId)
-  );
+  const visibleMatches = isCommissioner
+    ? matches
+    : matches.filter(
+        (m) =>
+          callerMemberId !== null &&
+          (m.coachAMemberId === callerMemberId ||
+            m.coachBMemberId === callerMemberId)
+      );
 
   const handleReportSubmit = async (match: MatchReportCardItem) => {
     setSubmitting(true);
@@ -117,6 +138,7 @@ export function StandingsTable({
         coach_b_kos: g.coach_b_kos,
         coach_a_indirect_kos: g.coach_a_indirect_kos,
         coach_b_indirect_kos: g.coach_b_indirect_kos,
+        replay_url: g.replay_url.trim() || undefined,
       }));
       const res = await reportMatchResultAction({
         leagueId,
@@ -158,6 +180,62 @@ export function StandingsTable({
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOverrideSubmit = async (match: MatchReportCardItem) => {
+    const [gamesAStr, gamesBStr] = overrideScorePreset.split("-");
+    const gamesA = Number(gamesAStr);
+    const gamesB = Number(gamesBStr);
+    const winnerMemberId =
+      gamesA > gamesB ? match.coachAMemberId : match.coachBMemberId;
+    if (!winnerMemberId) return;
+
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await overrideMatchResultAction({
+        leagueId,
+        matchId: match.id,
+        winnerMemberId,
+        gamesA,
+        gamesB,
+        justification: overrideJustification,
+      });
+      if (!res.ok) {
+        setFeedback({ ok: false, message: res.error });
+      } else {
+        setFeedback({
+          ok: true,
+          message: `Commissioner override applied (${gamesA}-${gamesB}) and logged to audit trail.`,
+        });
+        setOverridingMatchId(null);
+        setOverrideJustification("");
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const applyScorePreset = (preset: "2-0" | "2-1" | "0-2" | "1-2") => {
+    const makeGame = (num: number, winner: "A" | "B"): DraftGameRow => ({
+      game_number: num,
+      winner_side: winner,
+      coach_a_kos: winner === "A" ? 4 : 2,
+      coach_b_kos: winner === "B" ? 4 : 2,
+      coach_a_indirect_kos: 0,
+      coach_b_indirect_kos: 0,
+      replay_url: "",
+    });
+    if (preset === "2-0") {
+      setDraftGames([makeGame(1, "A"), makeGame(2, "A")]);
+    } else if (preset === "2-1") {
+      setDraftGames([makeGame(1, "A"), makeGame(2, "B"), makeGame(3, "A")]);
+    } else if (preset === "0-2") {
+      setDraftGames([makeGame(1, "B"), makeGame(2, "B")]);
+    } else {
+      setDraftGames([makeGame(1, "B"), makeGame(2, "A"), makeGame(3, "B")]);
     }
   };
 
@@ -334,9 +412,13 @@ export function StandingsTable({
             </h2>
           </div>
           <span className="font-telemetry text-[11px] text-muted-foreground">
-            {callerMatches.length} ASSIGNED MATCHES
+            {visibleMatches.length} MATCHES
           </span>
         </div>
+
+        <p className="mb-3 text-[11px] text-muted-foreground">
+          Standings Tiebreakers: Match Record → Game Differential → Head-to-Head → Strength of Schedule (OWP)
+        </p>
 
         {feedback && (
           <div
@@ -352,21 +434,33 @@ export function StandingsTable({
           </div>
         )}
 
-        {callerMatches.length === 0 ? (
+        {visibleMatches.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Switch into an active competing coach via the Staging QA Harness (or
-            sign in as a match participant) to report or confirm match results.
+            Sign in as a match participant (or commissioner) to report, confirm, or override Best-of-3 match results.
           </p>
         ) : (
           <div className="flex flex-col gap-3">
-            {callerMatches.map((m) => {
+            {visibleMatches.map((m) => {
+              const isParticipant =
+                callerMemberId !== null &&
+                (callerMemberId === m.coachAMemberId ||
+                  callerMemberId === m.coachBMemberId);
               const callerIsA = callerMemberId === m.coachAMemberId;
               const callerConfirmed = callerIsA
                 ? m.coachAConfirmedAt !== null
                 : m.coachBConfirmedAt !== null;
               const canConfirm =
-                m.status === "awaiting_confirmation" && !callerConfirmed;
+                isParticipant &&
+                m.status === "awaiting_confirmation" &&
+                !callerConfirmed;
+              const canOverride =
+                isCommissioner &&
+                !isParticipant &&
+                m.coachBMemberId !== null &&
+                m.status !== "completed" &&
+                m.status !== "bye";
               const isOpen = reportingMatchId === m.id;
+              const isOverrideOpen = overridingMatchId === m.id;
 
               return (
                 <div
@@ -384,15 +478,15 @@ export function StandingsTable({
                           data-testid={`match-status-pill-${m.id}`}
                           className={
                             m.status === "completed"
-                              ? "rounded-sm border border-emerald/40 bg-emerald/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-emerald"
+                              ? "rounded-sm border border-emerald/40 bg-emerald/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-emerald"
                               : m.status === "awaiting_confirmation"
-                                ? "rounded-sm border border-gold/40 bg-gold/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-gold"
+                                ? "rounded-sm border border-gold/40 bg-gold/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-gold"
                                 : m.status === "disputed"
-                                  ? "rounded-sm border border-crimson/40 bg-crimson/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-crimson"
-                                  : "rounded-sm border border-border bg-background px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-muted-foreground"
+                                  ? "rounded-sm border border-crimson/40 bg-crimson/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-crimson"
+                                  : "rounded-sm border border-border bg-background px-2 py-0.5 font-telemetry text-[10px] font-bold text-muted-foreground"
                           }
                         >
-                          {m.status.replace(/_/g, " ")}
+                          {humanizeLabel(m.status, locale)}
                         </span>
                       </div>
                       <div className="mt-1 text-sm font-semibold text-foreground">
@@ -417,7 +511,8 @@ export function StandingsTable({
                           Confirm Match Result
                         </Button>
                       )}
-                      {m.status !== "completed" &&
+                      {isParticipant &&
+                        m.status !== "completed" &&
                         m.status !== "forfeit" &&
                         m.status !== "disputed" && (
                           <Button
@@ -432,14 +527,100 @@ export function StandingsTable({
                             {isOpen ? "Close Entry" : "Report Games"}
                           </Button>
                         )}
+                      {canOverride && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          data-testid={`toggle-override-btn-${m.id}`}
+                          onClick={() =>
+                            setOverridingMatchId(isOverrideOpen ? null : m.id)
+                          }
+                        >
+                          <ShieldAlert className="size-3.5 text-amber" aria-hidden="true" />
+                          {isOverrideOpen ? "Close Override" : "Commissioner Override"}
+                        </Button>
+                      )}
                     </div>
                   </div>
+
+                  {isOverrideOpen && canOverride && (
+                    <div
+                      data-testid={`override-form-${m.id}`}
+                      className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3"
+                    >
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-muted-foreground">
+                            Best-of-3 Final Score
+                          </label>
+                          <select
+                            value={overrideScorePreset}
+                            onChange={(e) =>
+                              setOverrideScorePreset(
+                                e.target.value as "2-0" | "2-1" | "0-2" | "1-2"
+                              )
+                            }
+                            data-testid={`override-score-select-${m.id}`}
+                            className="mt-1 w-full rounded-sm border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                          >
+                            <option value="2-0">2-0 ({m.coachAName})</option>
+                            <option value="2-1">2-1 ({m.coachAName})</option>
+                            <option value="0-2">0-2 ({m.coachBName})</option>
+                            <option value="1-2">1-2 ({m.coachBName})</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-muted-foreground">
+                            Audit Justification (Min 15 chars)
+                          </label>
+                          <input
+                            type="text"
+                            value={overrideJustification}
+                            onChange={(e) => setOverrideJustification(e.target.value)}
+                            data-testid={`override-justification-${m.id}`}
+                            placeholder="Explain official ruling or confirmation resolution..."
+                            className="mt-1 w-full rounded-sm border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-testid={`submit-override-btn-${m.id}`}
+                          disabled={
+                            submitting || overrideJustification.trim().length < 15
+                          }
+                          onClick={() => handleOverrideSubmit(m)}
+                          className="bg-crimson text-white hover:bg-crimson/90"
+                        >
+                          Apply Override
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   {isOpen && (
                     <div
                       data-testid={`report-form-${m.id}`}
                       className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3"
                     >
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="font-semibold text-muted-foreground">
+                          Quick Bo3 Presets:
+                        </span>
+                        {(["2-0", "2-1", "0-2", "1-2"] as const).map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => applyScorePreset(preset)}
+                            className="rounded-sm border border-border bg-card px-2 py-0.5 font-telemetry font-semibold text-foreground hover:bg-background"
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
                       {draftGames.map((game, idx) => (
                         <div
                           key={game.game_number}
@@ -551,6 +732,26 @@ export function StandingsTable({
                                 setDraftGames(next);
                               }}
                               className="w-full rounded-sm border border-border bg-background px-2 py-1 font-telemetry tabular-nums text-xs text-foreground"
+                            />
+                          </div>
+                          <div className="col-span-2 md:col-span-6">
+                            <label className="block text-[10px] text-muted-foreground">
+                              Pokémon Showdown Replay URL (Optional)
+                            </label>
+                            <input
+                              type="url"
+                              value={game.replay_url}
+                              onChange={(e) => {
+                                const next = [...draftGames];
+                                next[idx] = {
+                                  ...next[idx],
+                                  replay_url: e.target.value,
+                                };
+                                setDraftGames(next);
+                              }}
+                              data-testid={`game-${game.game_number}-replay-url`}
+                              placeholder="https://replay.pokemonshowdown.com/gen9vgc..."
+                              className="mt-0.5 w-full rounded-sm border border-border bg-background px-2 py-1 text-xs text-foreground"
                             />
                           </div>
                         </div>

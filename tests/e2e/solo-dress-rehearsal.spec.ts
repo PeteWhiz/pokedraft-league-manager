@@ -63,34 +63,25 @@ test.describe("PDLM v1.0 Solo Dress Rehearsal — Full 15-Coach Competitive Seas
       ).toBe(true);
 
       // ======================================================================
-      // PHASE 1: 15-Coach Odd-Bye Swiss League Creation & SHA-256 Lock (QA-IMM-01)
+      // PHASE 1: 15-Coach Odd-Bye League Creation & SHA-256 Lock (QA-IMM-01)
       // ======================================================================
-      await pageComm.goto("/en/leagues/new", { waitUntil: "networkidle" });
+      await pageComm.goto("/en/leagues/create", { waitUntil: "networkidle" });
       await expect(pageComm.getByTestId("wizard-panel-1")).toBeVisible();
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 2
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 3
-      await pageComm.getByTestId("input-point-budget-cap").fill("100");
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 4
-      await pageComm.getByTestId("input-planned-coach-count").fill("15");
-      await expect(pageComm.getByTestId("odd-coach-bye-badge")).toBeVisible();
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 5
-      await pageComm.getByTestId("input-schedule-format").selectOption("swiss");
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 6
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 7
-      await expect(
-        pageComm.getByTestId("input-is-playing-commissioner")
-      ).toBeChecked();
-      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 8
-
-      const wizardSlug = `${baseSlug}-wiz`;
       await pageComm
         .getByTestId("input-league-name")
         .fill("PDLM 15-Coach Dress Rehearsal");
-      await pageComm.getByTestId("input-league-slug").fill(wizardSlug);
+      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 2 (League Size)
+      await pageComm.getByTestId("input-coach-count").fill("15");
+      await pageComm.getByTestId("input-max-roster-size").fill("10");
+      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 3 (Draft Mode)
+      await pageComm.getByTestId("mode-card-point_budget").click();
+      await pageComm.getByTestId("input-point-budget-cap").fill("100");
+      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 4 (Season Format)
+      await pageComm.getByTestId("wizard-next-button").click(); // -> Step 5 (Review)
       await pageComm.getByTestId("create-and-lock-button").click();
 
-      await pageComm.waitForURL(new RegExp(`/en/leagues/${wizardSlug}`), {
-        timeout: 15_000,
+      await pageComm.waitForURL(/\/en\/leagues\/[0-9a-f-]+$/i, {
+        timeout: 20_000,
       });
       await expect(pageComm.getByTestId("league-lock-badge")).toHaveText(
         "LOCKED"

@@ -4,6 +4,7 @@ import {
   normalizeHex,
   resolveLeagueAccentPair,
 } from "@/lib/theme/league-accent";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 
 /**
  * PDLM League Configuration Schema, Canonical JSON Serializer,
@@ -47,6 +48,10 @@ export const ODD_COACH_BYE_MODES = [
 ] as const;
 
 export const SCHEDULE_FORMATS = [
+  "single_round_robin",
+  "double_round_robin",
+  "custom_weeks",
+  "divisions_conferences",
   "round_robin",
   "swiss",
   "conferences",
@@ -135,11 +140,13 @@ export const draftEconomySchema = z
 
 // Step 4: Draft Order & Clocks
 export const draftOrderClocksSchema = z.object({
-  planned_coach_count: z.number().int().min(4).max(32).default(16),
+  planned_coach_count: z.number().int().min(2).max(32).default(8),
   draft_order_type: z.enum(DRAFT_ORDER_TYPES).default("snake"),
-  live_pick_clock_seconds: z.number().int().min(15).max(600).default(120),
+  pacing_mode: z.enum(["live", "async"]).default("live"),
+  live_pick_clock_seconds: z.number().int().min(15).max(600).default(90),
   async_pick_window_hours: z.number().int().min(1).max(48).default(8),
-  chess_bank_timer_seconds: z.number().int().min(0).max(3600).default(600),
+  async_hard_deadline_days: z.number().int().min(1).max(14).default(7),
+  chess_bank_timer_seconds: z.number().int().min(0).max(3600).default(0),
   timeout_fallback_behavior: z
     .enum(TIMEOUT_FALLBACK_MODES)
     .default("auto_queue_then_bpa"),
@@ -150,12 +157,89 @@ export const draftOrderClocksSchema = z.object({
 
 // Step 5: Season Schedule Topology
 export const scheduleTopologySchema = z.object({
-  schedule_format: z.enum(SCHEDULE_FORMATS).default("round_robin"),
+  schedule_format: z.enum(SCHEDULE_FORMATS).default("single_round_robin"),
   regular_season_rounds: z.number().int().min(1).max(31).default(7),
   match_format: z.enum(MATCH_FORMATS).default("bo3"),
+  playoffs_enabled: z.boolean().default(true),
   playoff_qualifier_count: z.number().int().min(2).max(16).default(4),
   play_in_bracket_enabled: z.boolean().default(false),
 });
+
+export interface CoachBounds {
+  minCoaches: number;
+  maxCoaches: number;
+}
+
+export interface RosterBounds {
+  minRoster: number;
+  maxRoster: number;
+  defaultRoster: number;
+}
+
+export interface PlayoffCutOption {
+  cut: number;
+  byes: number;
+  label: string;
+}
+
+/**
+ * Computes valid coach count bounds from legal Pokémon pool size `P`:
+ * Minimum 2, maximum floor(P / 6) so every coach can draft a full 6-Pokémon squad.
+ */
+export function computeCoachCountBounds(poolSize: number): CoachBounds {
+  const safePool = Math.max(12, poolSize);
+  const maxCoaches = Math.max(2, Math.min(32, Math.floor(safePool / 6)));
+  return { minCoaches: 2, maxCoaches };
+}
+
+/**
+ * Computes valid roster size bounds dynamically from pool size `P` and coach count `N`:
+ * Hard minimum = 6; Hard maximum = floor(P / N); Auto-distributed default = min(11, floor(P / N)).
+ */
+export function computeDynamicRosterBounds(
+  poolSize: number,
+  coachCount: number
+): RosterBounds {
+  const safeCoaches = Math.max(2, coachCount);
+  const maxPossible = Math.max(6, Math.floor(poolSize / safeCoaches));
+  const defaultRoster = Math.max(6, Math.min(11, maxPossible));
+  return {
+    minRoster: 6,
+    maxRoster: maxPossible,
+    defaultRoster,
+  };
+}
+
+/**
+ * Dynamically computes valid Playoff Cut options from total coaches `N`,
+ * calculating first-round byes whenever cut is not a power of 2.
+ */
+export function computeValidPlayoffCuts(
+  coachCount: number
+): PlayoffCutOption[] {
+  const candidates = [2, 4, 6, 8, 12, 16];
+  const valid = candidates.filter((cut) =>
+    coachCount <= 2 ? cut === 2 : cut <= coachCount
+  );
+
+  if (valid.length === 0) {
+    valid.push(2);
+  }
+
+  return valid.map((cut) => {
+    let nextPow2 = 1;
+    while (nextPow2 < cut) nextPow2 *= 2;
+    const byes = nextPow2 - cut;
+    return {
+      cut,
+      byes,
+      label:
+        byes > 0
+          ? `Top ${cut} (${byes} First-Round ${byes === 1 ? "Bye" : "Byes"})`
+          : `Top ${cut}`,
+    };
+  });
+}
 
 // Step 6: Scoring & Tiebreaker Cascade
 export const scoringTiebreakersSchema = z.object({
@@ -303,7 +387,7 @@ export function validatePoolMath(
   const requiredSpecies = coachCount * maxRosterSize;
   const margin = legalSpeciesCount - requiredSpecies;
 
-  if (coachCount < 4 || maxRosterSize < 6) {
+  if (coachCount < 2 || maxRosterSize < 6) {
     return {
       valid: false,
       coachCount,
@@ -311,7 +395,7 @@ export function validatePoolMath(
       requiredSpecies,
       legalSpeciesCount,
       margin,
-      error: "League requires at least 4 coaches and max roster size >= 6.",
+      error: "League requires at least 2 coaches and a maximum roster size of 6 or more.",
     };
   }
 
@@ -496,232 +580,129 @@ export function summarizeLeagueToggles(
     {
       step: 1,
       key: "regulation_code",
-      label: "Regulation",
-      value: config.format.regulation_code,
+      label: "Regulation Format",
+      value: humanizeLabel(config.format.regulation_code),
     },
     {
       step: 1,
       key: "enforce_active_date_window",
       label: "Active Date Window",
-      value: String(config.format.enforce_active_date_window),
+      value: config.format.enforce_active_date_window ? "Enabled" : "Disabled",
     },
     {
       step: 1,
       key: "level_50_auto_adjust",
       label: "Level 50 Auto-Adjust",
-      value: String(config.format.level_50_auto_adjust),
+      value: config.format.level_50_auto_adjust ? "Enabled" : "Disabled",
     },
     {
       step: 1,
       key: "species_clause",
       label: "Species Clause",
-      value: String(config.format.species_clause),
+      value: config.format.species_clause ? "Enabled" : "Disabled",
     },
     {
       step: 1,
       key: "item_clause",
       label: "Item Clause",
-      value: String(config.format.item_clause),
+      value: config.format.item_clause ? "Enabled" : "Disabled",
     },
     {
       step: 1,
       key: "enabled_gimmick_slugs",
-      label: "Enabled Gimmicks",
-      value: config.format.enabled_gimmick_slugs.join(", ") || "none",
+      label: "Enabled Mechanics",
+      value:
+        config.format.enabled_gimmick_slugs
+          .map((s) => humanizeLabel(s))
+          .join(", ") || "Standard Rules",
     },
     // Step 2
     {
       step: 2,
-      key: "conference_count",
-      label: "Conferences",
-      value: String(config.structure.conference_count),
+      key: "planned_coach_count",
+      label: "Coach Capacity",
+      value: `${config.draft.planned_coach_count}${
+        config.draft.planned_coach_count % 2 === 1 ? " (Odd / Rotating Bye)" : ""
+      }`,
     },
     {
       step: 2,
-      key: "division_count",
-      label: "Divisions",
-      value: String(config.structure.division_count),
+      key: "roster_size_range",
+      label: "Roster Bounds",
+      value: `${config.economy.min_roster_size}–${config.economy.max_roster_size} Pokémon`,
     },
     {
       step: 2,
-      key: "inter_conference_weight",
-      label: "Inter-Conference Weight",
-      value: config.structure.inter_conference_weight.toFixed(2),
-    },
-    {
-      step: 2,
-      key: "division_winner_seeding_priority",
-      label: "Division Winner Priority",
-      value: String(config.structure.division_winner_seeding_priority),
+      key: "active_gameday_squad_size",
+      label: "Match Bring Squad",
+      value: `${config.economy.active_gameday_squad_size} Pokémon`,
     },
     // Step 3
     {
       step: 3,
       key: "economy_mode",
-      label: "Draft Economy",
-      value: config.economy.economy_mode,
+      label: "Draft Mode",
+      value: humanizeLabel(config.economy.economy_mode),
     },
     {
       step: 3,
       key: "point_budget_cap",
-      label: "Point Budget Cap",
-      value: `${config.economy.point_budget_cap} PTS`,
+      label: "Budget per Coach",
+      value: `${config.economy.point_budget_cap} Points`,
     },
     {
       step: 3,
-      key: "roster_size_range",
-      label: "Min / Max Roster Size",
-      value: `${config.economy.min_roster_size}–${config.economy.max_roster_size}`,
+      key: "pacing_mode",
+      label: "Draft Pacing",
+      value: humanizeLabel(config.draft.pacing_mode),
     },
     {
       step: 3,
-      key: "active_gameday_squad_size",
-      label: "Active Game-Day Squad",
-      value: String(config.economy.active_gameday_squad_size),
-    },
-    {
-      step: 3,
-      key: "captain_slot_cap",
-      label: "Mega/Captain Slot Cap",
-      value: String(config.economy.captain_slot_cap),
+      key: "live_pick_clock_seconds",
+      label: "Pick Timer / Window",
+      value:
+        config.draft.pacing_mode === "async"
+          ? `${config.draft.async_pick_window_hours} Hours · 7-Day Hard Deadline`
+          : `${config.draft.live_pick_clock_seconds} Seconds`,
     },
     // Step 4
     {
       step: 4,
-      key: "planned_coach_count",
-      label: "Coach Capacity",
-      value: `${config.draft.planned_coach_count}${
-        config.draft.planned_coach_count % 2 === 1 ? " (Odd / Bye)" : ""
-      }`,
-    },
-    {
-      step: 4,
-      key: "draft_order_type",
-      label: "Draft Order",
-      value: config.draft.draft_order_type,
-    },
-    {
-      step: 4,
-      key: "live_pick_clock_seconds",
-      label: "Live Pick Clock",
-      value: `${config.draft.live_pick_clock_seconds}s`,
-    },
-    {
-      step: 4,
-      key: "async_pick_window_hours",
-      label: "Async Pick Window",
-      value: `${config.draft.async_pick_window_hours}h`,
-    },
-    {
-      step: 4,
-      key: "chess_bank_timer_seconds",
-      label: "Chess Bank Timer",
-      value: `${config.draft.chess_bank_timer_seconds}s`,
-    },
-    {
-      step: 4,
-      key: "timeout_fallback_behavior",
-      label: "Timeout Fallback",
-      value: config.draft.timeout_fallback_behavior,
-    },
-    {
-      step: 4,
-      key: "odd_coach_bye_handling",
-      label: "Odd-Coach Bye Policy",
-      value: config.draft.odd_coach_bye_handling,
-    },
-    // Step 5
-    {
-      step: 5,
       key: "schedule_format",
-      label: "Schedule Topology",
-      value: config.schedule.schedule_format,
+      label: "Regular Season Structure",
+      value: humanizeLabel(config.schedule.schedule_format),
     },
     {
-      step: 5,
+      step: 4,
       key: "regular_season_rounds",
-      label: "Regular Season Rounds",
+      label: "Regular Season Weeks",
       value: String(config.schedule.regular_season_rounds),
     },
     {
-      step: 5,
+      step: 4,
       key: "match_format",
       label: "Match Format",
-      value: config.schedule.match_format.toUpperCase(),
+      value: "Best-of-3 (Bo3)",
     },
     {
-      step: 5,
+      step: 4,
       key: "playoff_qualifier_count",
-      label: "Playoff Qualifiers",
-      value: String(config.schedule.playoff_qualifier_count),
+      label: "Playoff Cut",
+      value: config.schedule.playoffs_enabled
+        ? `Top ${config.schedule.playoff_qualifier_count}`
+        : "Playoffs Disabled",
     },
     {
-      step: 5,
-      key: "play_in_bracket_enabled",
-      label: "Play-In Bracket",
-      value: String(config.schedule.play_in_bracket_enabled),
-    },
-    // Step 6
-    {
-      step: 6,
+      step: 4,
       key: "scoring_model",
-      label: "Scoring Model",
-      value: config.scoring.scoring_model,
+      label: "Standings Priority",
+      value: "Match Record -> Game Differential -> Head-to-Head -> Strength of Schedule",
     },
     {
-      step: 6,
-      key: "tiebreaker_cascade",
-      label: "Tiebreaker Cascade",
-      value: config.scoring.tiebreaker_cascade.join(" → "),
-    },
-    {
-      step: 6,
-      key: "three_way_h2h_mini_league",
-      label: "3-Way H2H Mini-League",
-      value: String(config.scoring.three_way_h2h_mini_league),
-    },
-    {
-      step: 6,
-      key: "swiss_owp_exclude_byes",
-      label: "Swiss OWP Exclude Byes",
-      value: String(config.scoring.swiss_owp_exclude_byes),
-    },
-    {
-      step: 6,
-      key: "indirect_ko_attribution",
-      label: "Indirect KO Attribution",
-      value: String(config.scoring.indirect_ko_attribution),
-    },
-    // Step 7
-    {
-      step: 7,
+      step: 4,
       key: "waiver_system",
-      label: "Waiver System",
-      value: config.governance.waiver_system,
-    },
-    {
-      step: 7,
-      key: "fab_budget",
-      label: "FAB Budget",
-      value: String(config.governance.fab_budget),
-    },
-    {
-      step: 7,
-      key: "trade_deadline_round",
-      label: "Trade Deadline Round",
-      value: `Round ${config.governance.trade_deadline_round}`,
-    },
-    {
-      step: 7,
-      key: "mid_season_drop_add_limit",
-      label: "Mid-Season Drop/Add Cap",
-      value: String(config.governance.mid_season_drop_add_limit),
-    },
-    {
-      step: 7,
-      key: "is_playing_commissioner",
-      label: "Playing Commissioner",
-      value: String(config.governance.is_playing_commissioner),
+      label: "Waiver Priority",
+      value: "Inverse Current Standings",
     },
   ];
 

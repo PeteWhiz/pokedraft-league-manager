@@ -1,8 +1,19 @@
 import { notFound } from "next/navigation";
 import { ArrowLeftRight } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
+import {
+  DEFAULT_TIEBREAKER_CASCADE,
+  type LeagueRulesetConfig,
+} from "@/lib/governance/league-config";
+import {
+  computeInverseStandingsWaiverOrder,
+  computeStandings,
+  type SeasonCoach,
+  type TiebreakerKey,
+} from "@/lib/engine/tiebreakers";
+import type { CompletedMatchRecord, ScoringModel } from "@/lib/engine/scoring-models";
 import { resolveLeagueAccentPair } from "@/lib/theme/league-accent";
-import type { LeagueRulesetConfig } from "@/lib/governance/league-config";
 import {
   TradeMachine,
   type RosterTradeOption,
@@ -22,7 +33,7 @@ export default async function LeagueTradesPage({
 }: {
   params: Promise<{ locale: string; id: string }>;
 }) {
-  const { id } = await params;
+  const { locale, id } = await params;
   const supabase = await createServerSupabaseClient();
 
   const column = UUID_REGEX.test(id) ? "id" : "slug";
@@ -47,10 +58,12 @@ export default async function LeagueTradesPage({
     { data: analyticsRows },
     { data: tradesRows },
     { data: waiverRows },
+    { data: roundsRows },
+    { data: matchesRows },
   ] = await Promise.all([
     supabase
       .from("league_members")
-      .select("id, user_id, team_name, role, is_playing, draft_budget_remaining, status")
+      .select("id, user_id, team_name, seed, role, is_playing, conference, division, draft_budget_remaining, status")
       .eq("league_id", league.id)
       .eq("status", "active"),
     supabase
@@ -85,6 +98,16 @@ export default async function LeagueTradesPage({
       )
       .eq("league_id", league.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("rounds")
+      .select("id, round_number")
+      .eq("league_id", league.id),
+    supabase
+      .from("matches")
+      .select(
+        "id, round_id, coach_a_member_id, coach_b_member_id, is_bye, best_of, status, winner_member_id, coach_a_games_won, coach_b_games_won"
+      )
+      .eq("league_id", league.id),
   ]);
 
   const memberNameById = new Map(
@@ -209,8 +232,70 @@ export default async function LeagueTradesPage({
   });
 
   const config = (league.config ?? {}) as Partial<LeagueRulesetConfig>;
-  const waiverSystem = config.governance?.waiver_system ?? "fab";
+  const waiverSystem = config.governance?.waiver_system ?? "rolling_priority";
   const accentPair = resolveLeagueAccentPair(league.accent_color);
+
+  const roundNumById = new Map(
+    (roundsRows ?? []).map((r) => [r.id, r.round_number])
+  );
+  const seasonCoaches: SeasonCoach[] = (members ?? [])
+    .filter((m) => m.is_playing)
+    .map((m, idx) => ({
+      memberId: m.id,
+      teamName: m.team_name,
+      seed: m.seed ?? idx + 1,
+      conference: m.conference ?? null,
+      division: m.division ?? null,
+    }));
+
+  const completedMatches: CompletedMatchRecord[] = (matchesRows ?? [])
+    .filter(
+      (m) =>
+        m.status === "completed" ||
+        m.status === "forfeit" ||
+        m.status === "bye"
+    )
+    .map((m) => ({
+      matchId: m.id,
+      roundNumber: roundNumById.get(m.round_id) ?? 1,
+      coachAMemberId: m.coach_a_member_id,
+      coachBMemberId: m.coach_b_member_id,
+      isBye: m.is_bye,
+      bestOf: (m.best_of as 1 | 3 | 5) ?? 3,
+      status:
+        m.status === "bye"
+          ? "bye"
+          : m.status === "forfeit"
+            ? m.winner_member_id === null
+              ? "double_game_loss"
+              : "forfeit"
+            : "completed",
+      winnerMemberId: m.winner_member_id,
+      coachAGamesWon: m.coach_a_games_won,
+      coachBGamesWon: m.coach_b_games_won,
+      games: [],
+    }));
+
+  const standingsRes = computeStandings({
+    coaches: seasonCoaches,
+    matches: completedMatches,
+    scoringModel: (config.scoring?.scoring_model ?? "weighted_bo3") as ScoringModel,
+    tiebreakerCascade:
+      (config.scoring?.tiebreaker_cascade as readonly TiebreakerKey[]) ??
+      DEFAULT_TIEBREAKER_CASCADE,
+    threeWayH2hMiniLeague: config.scoring?.three_way_h2h_mini_league ?? true,
+    swissOwpExcludeByes: config.scoring?.swiss_owp_exclude_byes ?? true,
+    indirectKoAttribution: config.scoring?.indirect_ko_attribution ?? true,
+    remainingRounds: 0,
+    qualifierCount: config.schedule?.playoff_qualifier_count ?? 4,
+  });
+
+  const inverseMemberIds = computeInverseStandingsWaiverOrder(standingsRes.rows);
+  const waiverPriorityOrder = inverseMemberIds.map((memberId, index) => ({
+    memberId,
+    teamName: memberNameById.get(memberId) ?? "Coach",
+    rank: index + 1,
+  }));
 
   return (
     <div className="flex flex-col gap-5">
@@ -225,7 +310,7 @@ export default async function LeagueTradesPage({
           <div className="flex items-center gap-2">
             <ArrowLeftRight className="size-4 text-crimson" aria-hidden="true" />
             <span className="font-telemetry text-[11px] font-bold uppercase text-info">
-              ROSTER TRANSACTIONS · {waiverSystem.toUpperCase()}
+              ROSTER TRANSACTIONS · {humanizeLabel(waiverSystem, locale)}
             </span>
           </div>
           <h1 className="mt-1 font-broadcast-heading text-2xl font-bold tracking-wide text-foreground">
@@ -260,6 +345,7 @@ export default async function LeagueTradesPage({
           .filter((r) => r.memberId === callerMember?.id)
           .map((r) => ({ rosterId: r.rosterId, nameEn: r.nameEn }))}
         claims={visibleClaims}
+        waiverPriorityOrder={waiverPriorityOrder}
       />
     </div>
   );

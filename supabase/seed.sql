@@ -362,6 +362,25 @@ VALUES
   ('dazzling-gleam', 'Dazzling Gleam', 'Fairy', 'special', 80, 100, 10, TRUE)
 ON CONFLICT (slug) DO NOTHING;
 
+-- Ensure archived Scarlet & Violet Regulation H has a 120-species pool in local resets
+INSERT INTO public.regulation_legal_pools (
+  regulation_id, species_id, is_legal, default_point_cost, default_tier
+)
+SELECT
+  r.id,
+  sc.id,
+  TRUE,
+  12,
+  'B'
+FROM public.regulations r
+JOIN public.species_catalog sc ON TRUE
+WHERE r.code = 'sv_reg_h'
+  AND sc.is_mega = FALSE
+  AND sc.is_restricted = FALSE
+  AND sc.is_mythical = FALSE
+LIMIT 120
+ON CONFLICT (regulation_id, species_id) DO NOTHING;
+
 -- Refresh materialized species analytics view with baseline Reg M-D pool
 REFRESH MATERIALIZED VIEW public.mv_species_analytics;
 

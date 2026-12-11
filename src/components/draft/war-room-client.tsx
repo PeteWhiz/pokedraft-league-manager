@@ -1,8 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Play } from "lucide-react";
+import { AlertTriangle, Clock, Pause, Play } from "lucide-react";
+import { useLocale } from "next-intl";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
+import { pauseOrResumeDraftAction } from "@/app/[locale]/(desktop)/join/actions";
 import {
   generateDraftSchedule,
   getUpcomingPicks,
@@ -45,6 +48,8 @@ export interface WarRoomSessionState {
   currentPickNumber: number;
   currentTurnMemberId: string | null;
   turnExpiresAt: string | null;
+  pacingMode?: string;
+  hardDeadlineAt?: string | null;
   draftOrder: string[];
 }
 
@@ -75,6 +80,7 @@ export function WarRoomClient({
   economyConfig,
   initialServerNowMs,
 }: WarRoomClientProps) {
+  const locale = useLocale();
   const [session, setSession] = React.useState<WarRoomSessionState | null>(
     initialSession
   );
@@ -87,6 +93,7 @@ export function WarRoomClient({
   const [submittingPick, setSubmittingPick] = React.useState(false);
   const [savingQueue, setSavingQueue] = React.useState(false);
   const [startingDraft, setStartingDraft] = React.useState(false);
+  const [togglingPause, setTogglingPause] = React.useState(false);
   const [errorBanner, setErrorBanner] = React.useState<string | null>(null);
 
   const speciesById = React.useMemo(
@@ -472,6 +479,43 @@ export function WarRoomClient({
     }
   };
 
+  const handleTogglePause = async () => {
+    if (!session) return;
+    const nextAction = session.status === "paused" ? "resume" : "pause";
+    setTogglingPause(true);
+    setErrorBanner(null);
+    try {
+      const res = await pauseOrResumeDraftAction({
+        leagueId,
+        draftSessionId: session.id,
+        action: nextAction,
+      });
+      if (!res.ok) {
+        setErrorBanner(res.error ?? "Failed updating draft status.");
+        return;
+      }
+      setSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: res.result.status ?? prev.status,
+              turnExpiresAt:
+                res.result.status === "live"
+                  ? (res.result.turn_expires_at ??
+                    (prev.pickTimerSeconds > 0
+                      ? new Date(
+                          Date.now() + prev.pickTimerSeconds * 1000
+                        ).toISOString()
+                      : prev.turnExpiresAt))
+                  : prev.turnExpiresAt,
+            }
+          : prev
+      );
+    } finally {
+      setTogglingPause(false);
+    }
+  };
+
   if (!session || !schedule) {
     return (
       <section className="rounded-md border border-border bg-card p-6">
@@ -507,9 +551,80 @@ export function WarRoomClient({
     "TBD";
 
   const upcomingSlots = getUpcomingPicks(schedule, session.currentPickNumber, 6);
+  const isPaused = session.status === "paused";
+  const isAsyncPacing = session.pacingMode === "async";
 
   return (
     <div className="flex flex-col gap-4">
+      <div
+        data-testid="draft-room-controls-bar"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-sm border border-border bg-secondary px-2 py-0.5 font-semibold text-foreground">
+            {humanizeLabel(session.status, locale)}
+          </span>
+          <span className="rounded-sm border border-border bg-secondary px-2 py-0.5 text-muted-foreground">
+            {isAsyncPacing
+              ? locale === "pt-BR"
+                ? "Draft Assíncrono"
+                : "Async / Untimed Draft"
+              : locale === "pt-BR"
+                ? "Draft ao Vivo Cronometrado"
+                : "Live Timed Draft"}
+          </span>
+          {isAsyncPacing && session.hardDeadlineAt && (
+            <span
+              data-testid="async-hard-deadline-badge"
+              className="inline-flex items-center gap-1 rounded-sm border border-amber/40 bg-amber/15 px-2 py-0.5 font-telemetry text-[11px] font-semibold text-amber"
+            >
+              <Clock className="size-3" aria-hidden="true" />
+              {locale === "pt-BR"
+                ? "Prazo Final de 7 Dias:"
+                : "7-Day Hard Deadline:"}{" "}
+              {new Date(session.hardDeadlineAt).toLocaleDateString(
+                locale === "pt-BR" ? "pt-BR" : "en-US"
+              )}
+            </span>
+          )}
+        </div>
+
+        {isCommissioner && (session.status === "live" || isPaused) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={togglingPause}
+            onClick={handleTogglePause}
+            data-testid="draft-pause-resume-btn"
+          >
+            {isPaused ? (
+              <>
+                <Play className="size-3.5 text-emerald" aria-hidden="true" />
+                {togglingPause
+                  ? locale === "pt-BR"
+                    ? "Retomando..."
+                    : "Resuming..."
+                  : locale === "pt-BR"
+                    ? "Retomar Draft"
+                    : "Resume Draft"}
+              </>
+            ) : (
+              <>
+                <Pause className="size-3.5 text-amber" aria-hidden="true" />
+                {togglingPause
+                  ? locale === "pt-BR"
+                    ? "Pausando..."
+                    : "Pausing..."
+                  : locale === "pt-BR"
+                    ? "Pausar Draft"
+                    : "Pause Draft"}
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
       <BroadcastTicker
         leagueName={leagueName}
         status={session.status}

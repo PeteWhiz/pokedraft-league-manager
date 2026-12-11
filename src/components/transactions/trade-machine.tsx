@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import { ArrowLeftRight, CheckCircle2, EyeOff, Scale, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import {
   evaluateTradeFairness,
   type TradeAssetInput,
@@ -56,6 +58,7 @@ export function TradeMachine({
   rosterOptions,
   trades,
 }: TradeMachineProps) {
+  const locale = useLocale();
   const router = useRouter();
   const partnerOptions = coaches.filter((c) => c.memberId !== callerMemberId);
   const [partnerId, setPartnerId] = React.useState<string>(
@@ -450,13 +453,13 @@ export function TradeMachine({
                         data-testid={`trade-status-${t.id}`}
                         className={
                           t.status === "completed"
-                            ? "rounded-sm border border-emerald/40 bg-emerald/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-emerald"
+                            ? "rounded-sm border border-emerald/40 bg-emerald/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-emerald"
                             : t.status === "draft"
-                              ? "rounded-sm border border-info/40 bg-info/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-info"
-                              : "rounded-sm border border-gold/40 bg-gold/15 px-2 py-0.5 font-telemetry text-[10px] font-bold uppercase text-gold"
+                              ? "rounded-sm border border-info/40 bg-info/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-info"
+                              : "rounded-sm border border-gold/40 bg-gold/15 px-2 py-0.5 font-telemetry text-[10px] font-bold text-gold"
                         }
                       >
-                        {t.status}
+                        {humanizeLabel(t.status, locale)}
                       </span>
                       <span className="font-semibold text-foreground">
                         {t.proposerName} ↔ {t.recipientName}

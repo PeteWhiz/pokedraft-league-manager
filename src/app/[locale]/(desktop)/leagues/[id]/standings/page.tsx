@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Trophy } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import { resolveLeagueAccentPair } from "@/lib/theme/league-accent";
 import {
   DEFAULT_TIEBREAKER_CASCADE,
@@ -30,7 +31,7 @@ export default async function LeagueStandingsPage({
 }: {
   params: Promise<{ locale: string; id: string }>;
 }) {
-  const { id } = await params;
+  const { locale, id } = await params;
   const supabase = await createServerSupabaseClient();
 
   const column = UUID_REGEX.test(id) ? "id" : "slug";
@@ -177,6 +178,9 @@ export default async function LeagueStandingsPage({
   const callerMember = user
     ? (members ?? []).find((m) => m.user_id === user.id) ?? null
     : null;
+  const isCommissioner =
+    callerMember?.role === "commissioner" ||
+    callerMember?.role === "co_commissioner";
 
   const matchItems: MatchReportCardItem[] = (matches ?? [])
     .filter((m) => !m.is_bye)
@@ -213,7 +217,7 @@ export default async function LeagueStandingsPage({
           <div className="flex items-center gap-2">
             <Trophy className="size-4 text-gold" aria-hidden="true" />
             <span className="font-telemetry text-[11px] font-bold uppercase text-info">
-              SEASON ENGINE · {scoringModel.toUpperCase()}
+              SEASON ENGINE · {humanizeLabel(scoringModel, locale)}
             </span>
           </div>
           <h1 className="mt-1 font-broadcast-heading text-2xl font-bold tracking-wide text-foreground">
@@ -230,6 +234,7 @@ export default async function LeagueStandingsPage({
         standings={standingsResult.rows}
         indirectKoEnabled={indirectKoEnabled}
         callerMemberId={callerMember?.id ?? null}
+        isCommissioner={isCommissioner}
         matches={matchItems}
       />
 

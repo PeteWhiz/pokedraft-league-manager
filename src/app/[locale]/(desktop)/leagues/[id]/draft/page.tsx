@@ -80,6 +80,10 @@ export default async function DraftWarRoomPage({
         currentPickNumber: sessionRow.current_pick_number,
         currentTurnMemberId: sessionRow.current_turn_member_id,
         turnExpiresAt: sessionRow.turn_expires_at,
+        pacingMode: String(sessionRow.pacing_mode ?? "live"),
+        hardDeadlineAt: sessionRow.hard_deadline_at
+          ? String(sessionRow.hard_deadline_at)
+          : null,
         draftOrder: Array.isArray(sessionRow.draft_order)
           ? (sessionRow.draft_order as string[])
           : [],

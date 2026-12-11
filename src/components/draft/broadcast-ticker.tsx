@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Clock, Radio, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import type { DraftPickSlot } from "@/lib/engine/draft-ordering";
 
 export interface DraftFeedPick {
@@ -85,7 +86,7 @@ export function BroadcastTicker({
             )}
           >
             <Radio className="size-3" aria-hidden="true" />
-            {status.toUpperCase()}
+            {humanizeLabel(status)}
           </span>
 
           <h1 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">

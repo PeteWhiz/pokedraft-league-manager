@@ -124,9 +124,9 @@ test.describe("QA-REG, QA-PRE, QA-UI-03: Discord, Community Presets, Admin Forma
         timeout: 10_000,
       });
 
-      // Clone published preset directly into Step 3 of the League Creation Wizard
+      // Clone published preset directly into the League Creation Wizard
       await card.locator('[data-testid^="clone-preset-wizard-link-"]').click();
-      await expect(page.getByTestId("wizard-panel-3")).toBeVisible({
+      await expect(page.getByTestId("wizard-panel-1")).toBeVisible({
         timeout: 10_000,
       });
       await expect(page.getByTestId("cloned-preset-banner")).toContainText(

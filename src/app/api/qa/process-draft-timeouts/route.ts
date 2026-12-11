@@ -5,8 +5,10 @@ import { createQaAdminClient } from "@/lib/qa/admin-client";
 import {
   generateDraftSchedule,
   getNextTurnState,
+  isAsyncHardDeadlineExpired,
   normalizeDraftOrderType,
 } from "@/lib/engine/draft-ordering";
+import { generateSeasonScheduleV2 } from "@/lib/engine/season-generator";
 import {
   computeEconomyState,
   selectTimeoutAutoPick,
@@ -59,17 +61,27 @@ export async function POST(request: NextRequest) {
   let sessionQuery = admin
     .from("draft_sessions")
     .select("*")
-    .eq("status", "live")
-    .lte("turn_expires_at", effectiveNowIso);
+    .eq("status", "live");
 
   if (targetSessionId) {
     sessionQuery = sessionQuery.eq("id", targetSessionId);
   }
 
-  const { data: expiredSessions, error: sessError } = await sessionQuery;
+  const { data: liveSessions, error: sessError } = await sessionQuery;
   if (sessError) {
     return NextResponse.json({ error: sessError.message }, { status: 500 });
   }
+
+  const expiredSessions = (liveSessions ?? []).filter((ds) => {
+    const turnExpired =
+      typeof ds.turn_expires_at === "string" &&
+      ds.turn_expires_at <= effectiveNowIso;
+    const hardCapExpired = isAsyncHardDeadlineExpired(
+      typeof ds.hard_deadline_at === "string" ? ds.hard_deadline_at : null,
+      effectiveNowMs
+    );
+    return turnExpired || hardCapExpired;
+  });
 
   const processed: Array<{
     draftSessionId: string;
@@ -309,6 +321,101 @@ export async function POST(request: NextRequest) {
         cost_paid: autoPick.costPaid,
       },
     });
+
+    if (nextTurn.isCompleted) {
+      const { data: existingMatches } = await admin
+        .from("matches")
+        .select("id")
+        .eq("league_id", ds.league_id)
+        .limit(1);
+
+      if (!existingMatches || existingMatches.length === 0) {
+        const { data: playingMembers } = await admin
+          .from("league_members")
+          .select("id, team_name, seed, conference, division")
+          .eq("league_id", ds.league_id)
+          .eq("status", "active")
+          .eq("is_playing", true)
+          .order("seed", { ascending: true, nullsFirst: false })
+          .order("joined_at", { ascending: true });
+
+        const scheduleCfg = ((league?.config ?? {}) as {
+          schedule?: { schedule_format?: string; regular_season_rounds?: number };
+        }).schedule;
+        const coaches = (playingMembers ?? []).map((m, idx) => ({
+          memberId: m.id,
+          teamName: m.team_name,
+          seed: m.seed ?? idx + 1,
+          conference: m.conference ?? null,
+          division: m.division ?? null,
+        }));
+
+        if (coaches.length >= 2) {
+          const fmt = scheduleCfg?.schedule_format;
+          const generated = generateSeasonScheduleV2({
+            format:
+              fmt === "double_round_robin" ||
+              fmt === "custom_weeks" ||
+              fmt === "divisions_conferences" ||
+              fmt === "single_round_robin" ||
+              fmt === "round_robin" ||
+              fmt === "swiss" ||
+              fmt === "conferences"
+                ? fmt
+                : "single_round_robin",
+            coaches,
+            customWeeks: scheduleCfg?.regular_season_rounds,
+          });
+
+          const maxRound = Math.max(1, ...generated.map((r) => r.roundNumber));
+          for (let r = 1; r <= maxRound; r += 1) {
+            await admin
+              .from("rounds")
+              .upsert(
+                {
+                  league_id: ds.league_id,
+                  round_number: r,
+                  stage: "regular",
+                  label: `Week ${r}`,
+                  status: r === 1 ? "active" : "upcoming",
+                },
+                { onConflict: "league_id,stage,round_number" }
+              );
+          }
+
+          const { data: dbRounds } = await admin
+            .from("rounds")
+            .select("id, round_number")
+            .eq("league_id", ds.league_id);
+          const roundIdByNum = new Map(
+            (dbRounds ?? []).map((r) => [r.round_number, r.id])
+          );
+
+          const matchRows = generated
+            .filter((p) => p.coachAMemberId)
+            .map((pair) => ({
+              league_id: ds.league_id,
+              round_id: roundIdByNum.get(pair.roundNumber),
+              coach_a_member_id: pair.coachAMemberId,
+              coach_b_member_id: pair.isBye ? null : pair.coachBMemberId,
+              best_of: 3,
+              status: pair.isBye ? "bye" : "scheduled",
+              is_bye: pair.isBye,
+              winner_member_id: pair.isBye ? pair.coachAMemberId : null,
+              coach_a_games_won: pair.isBye ? 2 : 0,
+              completed_at: pair.isBye ? effectiveNowIso : null,
+            }));
+
+          if (matchRows.length > 0) {
+            await admin.from("matches").insert(matchRows);
+            await admin
+              .from("leagues")
+              .update({ status: "active" })
+              .eq("id", ds.league_id);
+          }
+        }
+      }
+    }
 
     processed.push({
       draftSessionId: ds.id,

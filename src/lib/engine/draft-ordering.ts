@@ -238,3 +238,43 @@ export function getNextTurnState(
     isCompleted: false,
   };
 }
+
+/**
+ * Pure Fisher-Yates randomizer for Season 1 automated draft order.
+ * Accepts an explicit deterministic PRNG `[0, 1)` for testing or defaults to Math.random.
+ */
+export function randomizeSeasonOneOrder(
+  memberIds: readonly string[],
+  randomFn: () => number = Math.random
+): string[] {
+  const copy = [...memberIds];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(randomFn() * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+/**
+ * Builds inverse-standings draft order for Season 2+ (worst record picks first).
+ */
+export function buildInverseStandingsOrder(
+  priorStandingsWorstToBest: readonly string[]
+): string[] {
+  return [...priorStandingsWorstToBest];
+}
+
+/**
+ * Checks whether an async draft's 7-calendar-day (168-hour) hard deadline has elapsed.
+ */
+export function isAsyncHardDeadlineExpired(
+  hardDeadlineIso: string | null | undefined,
+  effectiveNowMs: number
+): boolean {
+  if (!hardDeadlineIso) return false;
+  const deadlineMs = Date.parse(hardDeadlineIso);
+  if (Number.isNaN(deadlineMs)) return false;
+  return effectiveNowMs >= deadlineMs;
+}

@@ -746,3 +746,15 @@ export function computeStandings(params: {
     playInGroups,
   };
 }
+
+/**
+ * Returns active competing coach member IDs strictly in reverse standings order
+ * (worst record / lowest rank first) for Waiver Wire priority allocation.
+ */
+export function computeInverseStandingsWaiverOrder(
+  standings: readonly StandingsRow[]
+): string[] {
+  return [...standings]
+    .sort((a, b) => b.rank - a.rank)
+    .map((row) => row.memberId);
+}

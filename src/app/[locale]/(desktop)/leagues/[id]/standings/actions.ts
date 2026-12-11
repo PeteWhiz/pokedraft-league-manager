@@ -32,6 +32,19 @@ const confirmMatchResultSchema = z.object({
   matchId: uuidSchema,
 });
 
+const overrideMatchResultSchema = z.object({
+  leagueId: uuidSchema,
+  matchId: uuidSchema,
+  winnerMemberId: uuidSchema,
+  gamesA: z.number().int().min(0).max(2),
+  gamesB: z.number().int().min(0).max(2),
+  justification: z
+    .string()
+    .trim()
+    .min(15, "Commissioner override requires at least 15 characters of justification.")
+    .max(1000),
+});
+
 const resolveDisputeSchema = z.object({
   leagueId: uuidSchema,
   disputeId: uuidSchema,
@@ -160,6 +173,55 @@ export async function confirmMatchResultAction(rawInput: unknown) {
       coach_b_games_won: number;
       coach_a_ko_diff: number;
       coach_b_ko_diff: number;
+    },
+  };
+}
+
+export async function overrideMatchResultAction(rawInput: unknown) {
+  const parsed = overrideMatchResultSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      error:
+        parsed.error.issues[0]?.message ?? "Invalid match override payload.",
+    };
+  }
+
+  const { leagueId, matchId, winnerMemberId, gamesA, gamesB, justification } =
+    parsed.data;
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { ok: false as const, error: "Authentication required." };
+  }
+
+  const { data, error } = await supabase.rpc(
+    "commissioner_override_match_result",
+    {
+      p_match_id: matchId,
+      p_winner_member_id: winnerMemberId,
+      p_games_a: gamesA,
+      p_games_b: gamesB,
+      p_justification: justification,
+    }
+  );
+
+  if (error) {
+    return { ok: false as const, error: error.message };
+  }
+
+  revalidateSeasonPaths(leagueId);
+  return {
+    ok: true as const,
+    result: data as {
+      match_id: string;
+      status: string;
+      winner_member_id: string | null;
+      coach_a_games_won: number;
+      coach_b_games_won: number;
     },
   };
 }

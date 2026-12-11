@@ -588,3 +588,47 @@ export function generatePlayoffBracket(params: {
     playInEnabled,
   };
 }
+
+/**
+ * High-level Season Schedule dispatcher supporting all Step 4 structures:
+ * `single_round_robin`, `double_round_robin`, `custom_weeks`, and `divisions_conferences`.
+ */
+export function generateSeasonScheduleV2(params: {
+  format:
+    | "single_round_robin"
+    | "double_round_robin"
+    | "custom_weeks"
+    | "divisions_conferences"
+    | "round_robin"
+    | "swiss"
+    | "conferences";
+  coaches: readonly SeasonCoach[];
+  customWeeks?: number;
+  interConferenceWeight?: number;
+}): GeneratedPairing[] {
+  const { format, coaches, customWeeks = 7, interConferenceWeight = 0.25 } =
+    params;
+
+  if (coaches.length < 2) return [];
+
+  const n = coaches.length;
+  const singleCycleRounds = n % 2 === 1 ? n : n - 1;
+
+  if (format === "double_round_robin") {
+    return generateRoundRobinSchedule(coaches, singleCycleRounds * 2);
+  }
+
+  if (format === "custom_weeks") {
+    return generateRoundRobinSchedule(coaches, Math.max(1, customWeeks));
+  }
+
+  if (format === "divisions_conferences" || format === "conferences") {
+    return generateConferenceSchedule({
+      coaches,
+      totalRounds: Math.max(singleCycleRounds, customWeeks),
+      interConferenceWeight,
+    });
+  }
+
+  return generateRoundRobinSchedule(coaches, singleCycleRounds);
+}

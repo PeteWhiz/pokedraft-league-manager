@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowRight, Calendar, ShieldAlert, Swords } from "lucide-react";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { humanizeLabel } from "@/lib/i18n/humanize-labels";
 import { cn } from "@/lib/utils";
 
 export type MatchBroadcastBadge =
@@ -44,6 +46,7 @@ export function MatchupCard({
   scheduledTime,
   statusBadge,
 }: MatchupCardProps) {
+  const locale = useLocale();
   return (
     <article
       data-testid={`matchup-card-${matchId}`}
@@ -62,7 +65,7 @@ export function MatchupCard({
           {statusBadge === "DISPUTED" && (
             <ShieldAlert className="size-3" aria-hidden="true" />
           )}
-          {statusBadge}
+          {humanizeLabel(statusBadge.toLowerCase(), locale)}
         </span>
       </div>
 
