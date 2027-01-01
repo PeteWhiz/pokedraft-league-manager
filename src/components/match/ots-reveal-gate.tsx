@@ -4,6 +4,8 @@ import * as React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
+  Download,
   Eye,
   EyeOff,
   Lock,
@@ -12,9 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { submitAndLockTeamSheetAction } from "@/app/[locale]/(desktop)/leagues/[id]/matches/actions";
 import {
+  formatOpenTeamSheet,
   validateTeamSheet,
   type ParsedPokemonSet,
-  type RosterSpeciesRef,
   type TeamSheetValidationOptions,
 } from "@/lib/engine/team-sheet-validator";
 
@@ -35,8 +37,7 @@ interface OtsRevealGateProps {
   isParticipant: boolean;
   coachAName: string;
   coachBName: string;
-  callerRoster: RosterSpeciesRef[];
-  validationOptions: Omit<TeamSheetValidationOptions, "activeRoster">;
+  validationOptions: TeamSheetValidationOptions | null;
   callerSheet: TeamSheetViewRecord | null;
   opponentSheet: TeamSheetViewRecord | null;
   isRevealedGateActive: boolean;
@@ -48,7 +49,6 @@ export function OtsRevealGate({
   isParticipant,
   coachAName,
   coachBName,
-  callerRoster,
   validationOptions,
   callerSheet,
   opponentSheet,
@@ -67,16 +67,14 @@ export function OtsRevealGate({
   const isCallerLocked = Boolean(callerSheet?.lockedAt || lockSuccess);
 
   const liveCheck = React.useMemo(() => {
-    if (!pokepaste.trim()) {
+    if (!pokepaste.trim() || !validationOptions) {
       return null;
     }
-    return validateTeamSheet(pokepaste, {
-      ...validationOptions,
-      activeRoster: callerRoster,
-    });
-  }, [pokepaste, callerRoster, validationOptions]);
+    return validateTeamSheet(pokepaste, validationOptions);
+  }, [pokepaste, validationOptions]);
 
   const handleLockSheet = async () => {
+    if (!liveCheck?.valid || !validationOptions || !isParticipant) return;
     setServerError(null);
     setSubmitting(true);
     try {
@@ -87,7 +85,7 @@ export function OtsRevealGate({
       });
 
       if (!result.ok) {
-        setServerError(result.error);
+        setServerError(result.errors?.map((error) => error.message).join(" · ") || result.error);
         return;
       }
 
@@ -166,9 +164,16 @@ export function OtsRevealGate({
                 rows={12}
                 value={pokepaste}
                 onChange={(e) => setPokepaste(e.target.value)}
-                placeholder="Paste your 6-Pokémon Showdown / Pokepaste export here..."
+                placeholder={`Paste your ${validationOptions?.expectedSquadSize ?? 6}-Pokémon Showdown / Pokepaste export here...`}
+                maxLength={20_000}
                 className="w-full rounded-sm border border-border bg-card p-3 font-telemetry text-xs leading-relaxed text-foreground outline-none focus:border-info"
               />
+
+              {!validationOptions && (
+                <div role="alert" className="rounded-sm border border-crimson/40 bg-crimson/15 p-3 text-xs text-crimson">
+                  Unable to load your roster and regulation. Reload to retry before locking.
+                </div>
+              )}
 
               {liveCheck && !liveCheck.valid && (
                 <div
@@ -191,10 +196,34 @@ export function OtsRevealGate({
                 >
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>
-                    Valid 6-Pokémon Regulation Set M-D Team Sheet (Species &amp;
-                    Item Clauses verified).
+                    {liveCheck.parsedSets.length}-Pokémon team passes the available checks
+                    for {validationOptions?.regulationName ?? "this league"}.
+                    Final validation runs when you lock.
                   </span>
                 </div>
+              )}
+
+              {liveCheck && liveCheck.notices.length > 0 && (
+                <div
+                  data-testid="ots-verification-notices"
+                  className="flex flex-col gap-1 rounded-sm border border-amber/40 bg-amber/15 p-2.5 text-xs text-amber"
+                >
+                  <strong>Catalog checks not available:</strong>
+                  {liveCheck.notices.map((notice, idx) => (
+                    <span key={`${notice.code}-${idx}`}>{notice.message}</span>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                The catalog is not a complete learnset database; verify move,
+                item and game-specific legality in the game or Showdown as
+                well. Locking a team in this league still reveals the full
+                pasted set (including stat spreads and natures) when the
+                existing reveal gate opens.
+              </p>
+
+              {liveCheck?.valid && (
+                <OpenSheetExport sets={liveCheck.parsedSets} label="Your stat-free OTS preview" />
               )}
 
               {serverError && (
@@ -210,7 +239,7 @@ export function OtsRevealGate({
               <Button
                 type="button"
                 data-testid="lock-ots-button"
-                disabled={submitting || !liveCheck?.valid}
+                disabled={submitting || !validationOptions || !liveCheck?.valid}
                 onClick={handleLockSheet}
                 className="bg-crimson text-white hover:bg-crimson/90"
               >
@@ -219,12 +248,17 @@ export function OtsRevealGate({
               </Button>
             </>
           ) : (
-            <pre
-              data-testid="caller-ots-display"
-              className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-sm border border-border bg-card p-3 font-telemetry text-xs text-foreground"
-            >
-              {callerSheet?.rawPokepaste ?? "No sheet submitted yet."}
-            </pre>
+            <>
+              <pre
+                data-testid="caller-ots-display"
+                className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-sm border border-border bg-card p-3 font-telemetry text-xs text-foreground"
+              >
+                {callerSheet?.rawPokepaste ?? "No sheet submitted yet."}
+              </pre>
+              {callerSheet?.isValid && (
+                <OpenSheetExport sets={callerSheet.parsedTeam} label="Stat-free OTS" />
+              )}
+            </>
           )}
         </div>
 
@@ -246,12 +280,17 @@ export function OtsRevealGate({
           </div>
 
           {isRevealedGateActive && opponentSheet ? (
-            <pre
-              data-testid="ots-opponent-revealed"
-              className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-sm border border-border bg-card p-3 font-telemetry text-xs text-foreground"
-            >
-              {opponentSheet.rawPokepaste}
-            </pre>
+            <>
+              <pre
+                data-testid="ots-opponent-revealed"
+                className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-sm border border-border bg-card p-3 font-telemetry text-xs text-foreground"
+              >
+                {opponentSheet.rawPokepaste}
+              </pre>
+              {opponentSheet.isValid && (
+                <OpenSheetExport sets={opponentSheet.parsedTeam} label="Opponent stat-free OTS" />
+              )}
+            </>
           ) : (
             <div
               data-testid="ots-opponent-sealed"
@@ -271,5 +310,47 @@ export function OtsRevealGate({
         </div>
       </div>
     </section>
+  );
+}
+
+
+function OpenSheetExport({ sets, label }: { sets: ParsedPokemonSet[]; label: string }) {
+  const [status, setStatus] = React.useState("");
+  const text = formatOpenTeamSheet(sets);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("OTS copied.");
+    } catch {
+      setStatus("Clipboard unavailable. Download the OTS instead.");
+    }
+  };
+  const download = () => {
+    const href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = "open-team-sheet.txt";
+    link.click();
+    // Defer revocation so the browser can consume the download URL.
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  };
+  return (
+    <details className="rounded-sm border border-border bg-card p-3">
+      <summary className="cursor-pointer text-xs font-semibold">{label}</summary>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Export species, items, abilities and moves only, plus enabled battle mechanics.
+        Private stats, natures and nicknames are not included in this export.
+      </p>
+      <pre data-testid="ots-stat-free-preview" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs">{text}</pre>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" onClick={copy}>
+          <Copy className="size-3.5" aria-hidden="true" /> Copy OTS
+        </Button>
+        <Button type="button" variant="outline" onClick={download}>
+          <Download className="size-3.5" aria-hidden="true" /> Download OTS
+        </Button>
+      </div>
+      <span role="status" className="text-xs text-muted-foreground">{status}</span>
+    </details>
   );
 }

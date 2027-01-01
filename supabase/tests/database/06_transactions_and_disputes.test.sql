@@ -129,7 +129,8 @@ BEGIN
   PERFORM public.report_and_confirm_match_result(
     '00000000-0000-0000-0000-000000000651',
     '[]'::jsonb,
-    'confirm'
+    'confirm',
+    (SELECT result_revision FROM public.matches WHERE id = '00000000-0000-0000-0000-000000000651')
   );
   EXECUTE 'RESET ROLE';
 END $$;

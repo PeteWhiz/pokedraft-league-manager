@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { humanizeLabel } from "@/lib/i18n/humanize-labels";
+import { isShowdownReplayUrl, validateMatchReport } from "@/lib/engine/match-report";
 import type { StandingsRow } from "@/lib/engine/tiebreakers";
 import {
   confirmMatchResultAction,
+  disputeMatchResultAction,
   overrideMatchResultAction,
   reportMatchResultAction,
 } from "@/app/[locale]/(desktop)/leagues/[id]/standings/actions";
@@ -35,6 +37,17 @@ export interface MatchReportCardItem {
   coachAKoDiff: number;
   coachAConfirmedAt: string | null;
   coachBConfirmedAt: string | null;
+  resultRevision: string;
+  games: {
+    gameNumber: number;
+    winnerMemberId: string | null;
+    coachAKos: number;
+    coachBKos: number;
+    coachAIndirectKos: number;
+    coachBIndirectKos: number;
+    replayUrl: string | null;
+  }[];
+
 }
 
 interface StandingsTableProps {
@@ -56,35 +69,6 @@ interface DraftGameRow {
   replay_url: string;
 }
 
-const DEFAULT_BO3_GAMES: DraftGameRow[] = [
-  {
-    game_number: 1,
-    winner_side: "A",
-    coach_a_kos: 4,
-    coach_b_kos: 2,
-    coach_a_indirect_kos: 1,
-    coach_b_indirect_kos: 0,
-    replay_url: "",
-  },
-  {
-    game_number: 2,
-    winner_side: "B",
-    coach_a_kos: 2,
-    coach_b_kos: 4,
-    coach_a_indirect_kos: 0,
-    coach_b_indirect_kos: 0,
-    replay_url: "",
-  },
-  {
-    game_number: 3,
-    winner_side: "A",
-    coach_a_kos: 4,
-    coach_b_kos: 1,
-    coach_a_indirect_kos: 1,
-    coach_b_indirect_kos: 0,
-    replay_url: "",
-  },
-];
 
 export function StandingsTable({
   leagueId,
@@ -109,8 +93,11 @@ export function StandingsTable({
     "2-0" | "2-1" | "0-2" | "1-2"
   >("2-0");
   const [overrideJustification, setOverrideJustification] = React.useState("");
+  const [disputingMatchId, setDisputingMatchId] = React.useState<string | null>(null);
+  const [disputeReason, setDisputeReason] = React.useState("");
+  const [disputeReplayUrl, setDisputeReplayUrl] = React.useState("");
   const [draftGames, setDraftGames] =
-    React.useState<DraftGameRow[]>(DEFAULT_BO3_GAMES);
+    React.useState<DraftGameRow[]>([]);
   const [submitting, setSubmitting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     ok: boolean;
@@ -140,6 +127,11 @@ export function StandingsTable({
         coach_b_indirect_kos: g.coach_b_indirect_kos,
         replay_url: g.replay_url.trim() || undefined,
       }));
+      const validationError = validateMatchReport(payloadGames, match.bestOf, match.coachAMemberId, match.coachBMemberId);
+      if (validationError) {
+        setFeedback({ ok: false, message: validationError });
+        return;
+      }
       const res = await reportMatchResultAction({
         leagueId,
         matchId: match.id,
@@ -164,11 +156,11 @@ export function StandingsTable({
     }
   };
 
-  const handleConfirm = async (matchId: string) => {
+  const handleConfirm = async (match: MatchReportCardItem) => {
     setSubmitting(true);
     setFeedback(null);
     try {
-      const res = await confirmMatchResultAction({ leagueId, matchId });
+      const res = await confirmMatchResultAction({ leagueId, matchId: match.id, resultRevision: match.resultRevision });
       if (!res.ok) {
         setFeedback({ ok: false, message: res.error });
       } else {
@@ -176,6 +168,27 @@ export function StandingsTable({
           ok: true,
           message: `Match confirmed (${res.result.coach_a_games_won}-${res.result.coach_b_games_won}) and standings updated.`,
         });
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDispute = async (match: MatchReportCardItem) => {
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await disputeMatchResultAction({
+        leagueId, matchId: match.id, resultRevision: match.resultRevision,
+        reason: disputeReason, replayUrl: disputeReplayUrl.trim() || undefined,
+      });
+      if (!res.ok) setFeedback({ ok: false, message: res.error });
+      else {
+        setFeedback({ ok: true, message: "Dispute opened. The report is frozen for commissioner review." });
+        setDisputingMatchId(null);
+        setDisputeReason("");
+        setDisputeReplayUrl("");
         router.refresh();
       }
     } finally {
@@ -218,25 +231,20 @@ export function StandingsTable({
     }
   };
 
-  const applyScorePreset = (preset: "2-0" | "2-1" | "0-2" | "1-2") => {
-    const makeGame = (num: number, winner: "A" | "B"): DraftGameRow => ({
-      game_number: num,
-      winner_side: winner,
-      coach_a_kos: winner === "A" ? 4 : 2,
-      coach_b_kos: winner === "B" ? 4 : 2,
-      coach_a_indirect_kos: 0,
-      coach_b_indirect_kos: 0,
-      replay_url: "",
-    });
-    if (preset === "2-0") {
-      setDraftGames([makeGame(1, "A"), makeGame(2, "A")]);
-    } else if (preset === "2-1") {
-      setDraftGames([makeGame(1, "A"), makeGame(2, "B"), makeGame(3, "A")]);
-    } else if (preset === "0-2") {
-      setDraftGames([makeGame(1, "B"), makeGame(2, "B")]);
-    } else {
-      setDraftGames([makeGame(1, "B"), makeGame(2, "A"), makeGame(3, "B")]);
-    }
+  const applyScorePreset = (bestOf: number, gamesA: number, gamesB: number) => {
+    const clinch = Math.floor(bestOf / 2) + 1;
+    const winner = gamesA === clinch ? "A" : "B";
+    const loser = winner === "A" ? "B" : "A";
+    const winners: ("A" | "B")[] = [
+      ...Array<"A" | "B">(Math.min(gamesA, gamesB)).fill(loser),
+      ...Array<"A" | "B">(clinch).fill(winner),
+    ];
+    setDraftGames(winners.map((side, index) => ({
+      game_number: index + 1,
+      winner_side: side,
+      coach_a_kos: 0, coach_b_kos: 0,
+      coach_a_indirect_kos: 0, coach_b_indirect_kos: 0, replay_url: "",
+    })));
   };
 
   return (
@@ -453,12 +461,13 @@ export function StandingsTable({
                 isParticipant &&
                 m.status === "awaiting_confirmation" &&
                 !callerConfirmed;
+              const canDispute = isParticipant && m.status === "awaiting_confirmation";
+              const canReport = isParticipant && ["scheduled", "ready", "in_progress"].includes(m.status);
               const canOverride =
                 isCommissioner &&
                 !isParticipant &&
                 m.coachBMemberId !== null &&
-                m.status !== "completed" &&
-                m.status !== "bye";
+                !["completed", "bye", "disputed", "forfeit"].includes(m.status);
               const isOpen = reportingMatchId === m.id;
               const isOverrideOpen = overridingMatchId === m.id;
 
@@ -505,24 +514,34 @@ export function StandingsTable({
                           size="sm"
                           data-testid={`confirm-match-btn-${m.id}`}
                           disabled={submitting}
-                          onClick={() => handleConfirm(m.id)}
+                          onClick={() => handleConfirm(m)}
                           className="bg-emerald text-white hover:bg-emerald/90"
                         >
                           Confirm Match Result
                         </Button>
                       )}
-                      {isParticipant &&
-                        m.status !== "completed" &&
-                        m.status !== "forfeit" &&
-                        m.status !== "disputed" && (
+                      {canDispute && (
+                        <Button type="button" size="sm" variant="outline"
+                          data-testid={`toggle-dispute-btn-${m.id}`}
+                          disabled={submitting}
+                          onClick={() => {
+                            setDisputingMatchId(disputingMatchId === m.id ? null : m.id);
+                            setDisputeReason("");
+                            setDisputeReplayUrl("");
+                          }}>
+                          Dispute Result
+                        </Button>
+                      )}
+                      {canReport && (
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             data-testid={`toggle-report-btn-${m.id}`}
-                            onClick={() =>
-                              setReportingMatchId(isOpen ? null : m.id)
-                            }
+                            onClick={() => {
+                              setReportingMatchId(isOpen ? null : m.id);
+                              if (!isOpen) setDraftGames([]);
+                            }}
                           >
                             {isOpen ? "Close Entry" : "Report Games"}
                           </Button>
@@ -543,6 +562,43 @@ export function StandingsTable({
                       )}
                     </div>
                   </div>
+
+                  {m.games.length > 0 && (
+                    <div className="mt-3 flex flex-col gap-1.5" data-testid={`reported-games-${m.id}`}>
+                      <p className="text-xs font-semibold">Reported game details (review before confirming)</p>
+                      {m.games.map((game) => (
+                        <div key={game.gameNumber} className="flex flex-wrap items-center gap-2 text-xs">
+                          <span>Game {game.gameNumber}: {game.winnerMemberId === m.coachAMemberId ? m.coachAName : game.winnerMemberId === m.coachBMemberId ? m.coachBName : "No winner"} · KOs {game.coachAKos}-{game.coachBKos}{indirectKoEnabled ? ` (+${game.coachAIndirectKos}/+${game.coachBIndirectKos} indirect)` : ""}</span>
+                          {game.replayUrl && isShowdownReplayUrl(game.replayUrl) ? (
+                            <a href={game.replayUrl} target="_blank" rel="noopener noreferrer" className="text-info underline" data-testid={`reported-replay-${m.id}-${game.gameNumber}`}>Open replay</a>
+                          ) : <span className="text-muted-foreground">No valid replay link</span>}
+                        </div>
+                      ))}
+                      {m.status === "awaiting_confirmation" && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Replay links are submitted evidence, not independently verified. The series is not finalized until both coaches agree.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {disputingMatchId === m.id && canDispute && (
+                    <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
+                      <label className="text-xs">Describe the disagreement
+                        <textarea value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} maxLength={1000}
+                          data-testid={`dispute-reason-${m.id}`} className="block w-full rounded-sm border border-border bg-background p-2" />
+                      </label>
+                      <label className="text-xs">Additional Showdown replay (optional)
+                        <input type="url" value={disputeReplayUrl} onChange={(e) => setDisputeReplayUrl(e.target.value)}
+                          maxLength={400} className="block w-full rounded-sm border border-border bg-background p-2" />
+                      </label>
+                      <p className="text-[11px] text-muted-foreground">The reported games and replay links will be preserved for league governance. Evidence is visible to league members.</p>
+                      <Button type="button" size="sm" disabled={submitting || disputeReason.trim().length < 10 || (disputeReplayUrl.trim() !== "" && !isShowdownReplayUrl(disputeReplayUrl.trim()))}
+                        data-testid={`submit-dispute-btn-${m.id}`} onClick={() => handleDispute(m)}>
+                        Submit dispute
+                      </Button>
+                    </div>
+                  )}
 
                   {isOverrideOpen && canOverride && (
                     <div
@@ -601,26 +657,31 @@ export function StandingsTable({
                     </div>
                   )}
 
-                  {isOpen && (
+                  {isOpen && canReport && (
                     <div
                       data-testid={`report-form-${m.id}`}
                       className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3"
                     >
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
                         <span className="font-semibold text-muted-foreground">
-                          Quick Bo3 Presets:
+                          Quick BO{m.bestOf} Presets:
                         </span>
-                        {(["2-0", "2-1", "0-2", "1-2"] as const).map((preset) => (
+                        {Array.from({ length: Math.floor(m.bestOf / 2) + 1 }, (_, i) => i).flatMap((loserWins) => {
+                          const wins = Math.floor(m.bestOf / 2) + 1;
+                          return [{ a: wins, b: loserWins }, { a: loserWins, b: wins }];
+                        }).map(({ a, b }) => { const preset = `${a}-${b}`; return (
                           <button
                             key={preset}
                             type="button"
-                            onClick={() => applyScorePreset(preset)}
+                            data-testid={`score-preset-${m.id}-${preset}`}
+                            onClick={() => applyScorePreset(m.bestOf, a, b)}
                             className="rounded-sm border border-border bg-card px-2 py-0.5 font-telemetry font-semibold text-foreground hover:bg-background"
                           >
                             {preset}
                           </button>
-                        ))}
+                        ); })}
                       </div>
+                      {draftGames.length === 0 && <p className="text-xs text-muted-foreground">Choose the actual final score first, then enter the game order, KOs and optional replay links.</p>}
                       {draftGames.map((game, idx) => (
                         <div
                           key={game.game_number}
@@ -736,7 +797,7 @@ export function StandingsTable({
                           </div>
                           <div className="col-span-2 md:col-span-6">
                             <label className="block text-[10px] text-muted-foreground">
-                              Pokémon Showdown Replay URL (Optional)
+                              Pokémon Showdown Replay URL (Optional; visible in the league)
                             </label>
                             <input
                               type="url"
@@ -762,7 +823,7 @@ export function StandingsTable({
                           type="button"
                           size="sm"
                           data-testid={`submit-match-report-btn-${m.id}`}
-                          disabled={submitting}
+                          disabled={submitting || draftGames.length === 0}
                           onClick={() => handleReportSubmit(m)}
                           className="bg-crimson text-white hover:bg-crimson/90"
                         >

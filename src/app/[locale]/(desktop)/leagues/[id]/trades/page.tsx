@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftRight } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { humanizeLabel } from "@/lib/i18n/humanize-labels";
+import { hasTradeCatalogEvidence, observedSelectionRate } from "@/lib/analytics/trade-fairness";
 import {
   DEFAULT_TIEBREAKER_CASCADE,
   type LeagueRulesetConfig,
@@ -82,7 +83,7 @@ export default async function LeagueTradesPage({
       .maybeSingle(),
     supabase
       .from("mv_species_analytics")
-      .select("species_id, draft_count, avg_cost_paid")
+      .select("species_id, draft_count, avg_cost_paid, games_brought_six, games_brought_four")
       .eq("regulation_id", league.regulation_id),
     supabase
       .from("trades")
@@ -169,9 +170,10 @@ export default async function LeagueTradesPage({
       abilities: Array.isArray(cat?.abilities)
         ? (cat.abilities as string[])
         : [],
+      catalogDataAvailable: hasTradeCatalogEvidence(cat),
       draftCount: Number(mv?.draft_count ?? 0),
-      avgCostPaid: Number(mv?.avg_cost_paid ?? 0),
-      usageRate: Math.min(1, Number(mv?.draft_count ?? 0) / 10),
+      avgCostPaid: Number(mv?.draft_count ?? 0) > 0 ? Number(mv?.avg_cost_paid ?? 0) : undefined,
+      usageRate: observedSelectionRate(mv),
     };
   });
 

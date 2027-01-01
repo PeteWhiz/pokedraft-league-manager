@@ -67,7 +67,7 @@ export default async function LeagueGovernancePage({
     supabase
       .from("disputes")
       .select(
-        "id, match_id, opened_by_member_id, reason, status, resolution_notes, created_at"
+        "id, match_id, opened_by_member_id, reason, evidence_urls, status, resolution_notes, created_at"
       )
       .eq("league_id", league.id)
       .order("created_at", { ascending: false }),
@@ -139,6 +139,7 @@ export default async function LeagueGovernancePage({
       preservedGamesCount: gameCountByMatch.get(d.match_id) ?? 0,
       openedByName: memberNameById.get(d.opened_by_member_id) ?? "Coach",
       reason: d.reason,
+      evidenceUrls: d.evidence_urls ?? [],
       status: d.status,
       resolutionNotes: d.resolution_notes,
       rematchToken: rematchTokenByMatch.get(d.match_id) ?? null,

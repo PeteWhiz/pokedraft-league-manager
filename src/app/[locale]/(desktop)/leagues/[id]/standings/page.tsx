@@ -65,14 +65,14 @@ export default async function LeagueStandingsPage({
       supabase
         .from("matches")
         .select(
-          "id, round_id, coach_a_member_id, coach_b_member_id, is_bye, best_of, status, winner_member_id, coach_a_games_won, coach_b_games_won, coach_a_ko_diff, coach_a_confirmed_at, coach_b_confirmed_at"
+          "id, round_id, coach_a_member_id, coach_b_member_id, is_bye, best_of, status, winner_member_id, coach_a_games_won, coach_b_games_won, coach_a_ko_diff, coach_a_confirmed_at, coach_b_confirmed_at, result_revision"
         )
         .eq("league_id", league.id)
         .order("created_at", { ascending: true }),
       supabase
         .from("match_games")
         .select(
-          "match_id, game_number, winner_member_id, coach_a_kos, coach_b_kos, coach_a_indirect_kos, coach_b_indirect_kos"
+          "match_id, game_number, winner_member_id, coach_a_kos, coach_b_kos, coach_a_indirect_kos, coach_b_indirect_kos, replay_url"
         )
         .eq("league_id", league.id)
         .order("game_number", { ascending: true }),
@@ -200,6 +200,16 @@ export default async function LeagueStandingsPage({
       coachAKoDiff: m.coach_a_ko_diff,
       coachAConfirmedAt: m.coach_a_confirmed_at,
       coachBConfirmedAt: m.coach_b_confirmed_at,
+      resultRevision: m.result_revision,
+      games: (gamesByMatch.get(m.id) ?? []).map((g) => ({
+        gameNumber: g.game_number,
+        winnerMemberId: g.winner_member_id,
+        coachAKos: g.coach_a_kos,
+        coachBKos: g.coach_b_kos,
+        coachAIndirectKos: g.coach_a_indirect_kos,
+        coachBIndirectKos: g.coach_b_indirect_kos,
+        replayUrl: g.replay_url,
+      })),
     }));
 
   const accentPair = resolveLeagueAccentPair(league.accent_color);

@@ -54,8 +54,22 @@ test.describe("QA-TS-01..05 & QA-SCH-01..06: Matchup Hub, Sealed OTS Gate, When2
       await pageB.goto(matchPath, { waitUntil: "networkidle" });
       await expect(pageB.getByTestId("ots-sealed-banner")).toBeVisible();
 
+      await pageB.getByTestId("ots-pokepaste-input").fill(
+        coachBPokepaste.replace("Rillaboom @", "Incineroar @")
+      );
+      await expect(pageB.getByTestId("ots-validation-errors")).toContainText("not on your active drafted roster");
+      await expect(pageB.getByTestId("lock-ots-button")).toBeDisabled();
       await pageB.getByTestId("ots-pokepaste-input").fill(coachBPokepaste);
       await expect(pageB.getByTestId("ots-validation-pass")).toBeVisible();
+      await pageB.getByText("Your stat-free OTS preview", { exact: true }).click();
+      const preview = pageB.getByTestId("ots-stat-free-preview");
+      await expect(preview).toContainText("Rillaboom @ Assault Vest");
+      await expect(preview).not.toContainText("EVs:");
+      await expect(preview).not.toContainText("Nature");
+      const downloadPromise = pageB.waitForEvent("download");
+      await pageB.getByRole("button", { name: "Download OTS" }).click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toBe("open-team-sheet.txt");
       await pageB.getByTestId("lock-ots-button").click();
 
       await expect(pageB.getByTestId("caller-ots-locked-badge")).toBeVisible({
@@ -72,6 +86,7 @@ test.describe("QA-TS-01..05 & QA-SCH-01..06: Matchup Hub, Sealed OTS Gate, When2
       await pageA.goto(matchPath, { waitUntil: "networkidle" });
       await expect(pageA.getByTestId("ots-sealed-banner")).toBeVisible();
       await expect(pageA.getByTestId("ots-opponent-sealed")).toBeVisible();
+      await expect(pageA.getByText("Opponent stat-free OTS", { exact: true })).toHaveCount(0);
       await expect(pageA.getByTestId("combined-speed-tier")).toHaveCount(0);
 
       // 4. Playing Commissioner submits & locks own 6-Pokémon Pokepaste -> Simultaneous Reveal triggers!
@@ -85,6 +100,11 @@ test.describe("QA-TS-01..05 & QA-SCH-01..06: Matchup Hub, Sealed OTS Gate, When2
       await expect(pageA.getByTestId("ots-opponent-revealed")).toContainText(
         "Metagross-Mega"
       );
+
+      // The opponent export is available only after the simultaneous reveal.
+      await pageA.getByText("Opponent stat-free OTS", { exact: true }).click();
+      await expect(pageA.getByTestId("ots-stat-free-preview").last()).toContainText("Metagross-Mega");
+      await expect(pageA.getByTestId("ots-stat-free-preview").last()).not.toContainText("EVs:");
 
       // Combined Head-to-Head Speed Tier ladder renders 12 Pokémon rows
       await expect(pageA.getByTestId("combined-speed-tier")).toBeVisible();

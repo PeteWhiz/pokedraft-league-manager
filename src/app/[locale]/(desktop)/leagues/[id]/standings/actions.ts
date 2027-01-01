@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isShowdownReplayUrl } from "@/lib/engine/match-report";
 
 const uuidSchema = z
   .string()
@@ -11,14 +12,19 @@ const uuidSchema = z
     "Invalid UUID format"
   );
 
+const replayUrlSchema = z.string().trim().max(400).refine(
+  (value) => value === "" || isShowdownReplayUrl(value),
+  "Use an HTTPS Pokémon Showdown replay URL."
+);
+
 const gameInputSchema = z.object({
   game_number: z.number().int().min(1).max(5),
-  winner_member_id: uuidSchema.nullable(),
+  winner_member_id: uuidSchema,
   coach_a_kos: z.number().int().min(0).max(6),
   coach_b_kos: z.number().int().min(0).max(6),
   coach_a_indirect_kos: z.number().int().min(0).max(6).default(0),
   coach_b_indirect_kos: z.number().int().min(0).max(6).default(0),
-  replay_url: z.string().max(400).optional(),
+  replay_url: replayUrlSchema.optional(),
 });
 
 const reportMatchResultSchema = z.object({
@@ -30,6 +36,12 @@ const reportMatchResultSchema = z.object({
 const confirmMatchResultSchema = z.object({
   leagueId: uuidSchema,
   matchId: uuidSchema,
+  resultRevision: uuidSchema,
+});
+
+const disputeMatchResultSchema = confirmMatchResultSchema.extend({
+  reason: z.string().trim().min(10).max(1000),
+  replayUrl: replayUrlSchema.optional(),
 });
 
 const overrideMatchResultSchema = z.object({
@@ -140,7 +152,7 @@ export async function confirmMatchResultAction(rawInput: unknown) {
     };
   }
 
-  const { leagueId, matchId } = parsed.data;
+  const { leagueId, matchId, resultRevision } = parsed.data;
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -155,6 +167,7 @@ export async function confirmMatchResultAction(rawInput: unknown) {
       p_match_id: matchId,
       p_games: [],
       p_action: "confirm",
+      p_expected_revision: resultRevision,
     }
   );
 
@@ -175,6 +188,29 @@ export async function confirmMatchResultAction(rawInput: unknown) {
       coach_b_ko_diff: number;
     },
   };
+}
+
+export async function disputeMatchResultAction(rawInput: unknown) {
+  const parsed = disputeMatchResultSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Invalid dispute." };
+  }
+
+  const { leagueId, matchId, resultRevision, reason, replayUrl } = parsed.data;
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false as const, error: "Authentication required." };
+
+  const { data, error } = await supabase.rpc("dispute_match_result", {
+    p_match_id: matchId,
+    p_expected_revision: resultRevision,
+    p_reason: reason,
+    p_replay_url: replayUrl || null,
+  });
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidateSeasonPaths(leagueId);
+  return { ok: true as const, result: data as { dispute_id: string; status: string } };
 }
 
 export async function overrideMatchResultAction(rawInput: unknown) {

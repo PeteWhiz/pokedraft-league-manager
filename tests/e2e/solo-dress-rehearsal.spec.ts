@@ -274,6 +274,7 @@ test.describe("PDLM v1.0 Solo Dress Rehearsal — Full 15-Coach Competitive Seas
       const standingsUrl = `/en/leagues/${leagueId}/standings`;
       await pageComm.goto(standingsUrl, { waitUntil: "networkidle" });
       await pageComm.getByTestId(`toggle-report-btn-${reportableMatchId}`).click();
+      await pageComm.getByTestId(`score-preset-${reportableMatchId}-2-1`).click();
       await pageComm
         .getByTestId(`submit-match-report-btn-${reportableMatchId}`)
         .click();

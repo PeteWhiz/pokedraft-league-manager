@@ -75,6 +75,8 @@ test.describe("QA-SEA & QA-TXN: Standings, Disputes, Emergency Rematch & Trade F
       await expect(pageComm.getByTestId("standings-table")).toBeVisible();
 
       await pageComm.getByTestId(`toggle-report-btn-${reportableMatchId}`).click();
+      await pageComm.getByTestId(`score-preset-${reportableMatchId}-2-1`).click();
+      await pageComm.getByTestId("game-1-replay-url").fill("https://replay.pokemonshowdown.com/test-report-123");
       await pageComm
         .getByTestId(`submit-match-report-btn-${reportableMatchId}`)
         .click();
@@ -88,6 +90,8 @@ test.describe("QA-SEA & QA-TXN: Standings, Disputes, Emergency Rematch & Trade F
       await expect(
         pageCoachB.getByTestId(`confirm-match-btn-${reportableMatchId}`)
       ).toBeVisible();
+      await expect(pageCoachB.getByTestId(`reported-replay-${reportableMatchId}-1`)).toHaveAttribute("href", "https://replay.pokemonshowdown.com/test-report-123");
+      await expect(pageCoachB.getByTestId(`toggle-report-btn-${reportableMatchId}`)).toHaveCount(0);
       await pageCoachB.getByTestId(`confirm-match-btn-${reportableMatchId}`).click();
 
       await expect(

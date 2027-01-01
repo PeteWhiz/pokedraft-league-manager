@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isShowdownReplayUrl } from "@/lib/engine/match-report";
 import {
   resolveDisputeAction,
   transferOrphanedRosterAction,
@@ -28,6 +29,7 @@ export interface DisputeConsoleItem {
   preservedGamesCount: number;
   openedByName: string;
   reason: string;
+  evidenceUrls: string[];
   status: string;
   resolutionNotes: string | null;
   rematchToken: string | null;
@@ -300,6 +302,17 @@ export function DisputeConsole({
                       </p>
                     </div>
                   </div>
+
+                  {d.evidenceUrls.filter(isShowdownReplayUrl).length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs" data-testid={`dispute-evidence-${d.id}`}>
+                      <span className="text-muted-foreground">Submitted replay evidence:</span>
+                      {d.evidenceUrls.filter(isShowdownReplayUrl).map((url, index) => (
+                        <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" className="text-info underline">
+                          Replay {index + 1}
+                        </a>
+                      ))}
+                    </div>
+                  )}
 
                   {tokenInfo && (
                     <div
