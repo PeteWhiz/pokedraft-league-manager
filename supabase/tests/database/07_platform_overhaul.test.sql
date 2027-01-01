@@ -6,7 +6,7 @@ BEGIN;
 
 SET LOCAL search_path TO public, extensions, pg_catalog;
 
-SELECT plan(9);
+SELECT plan(14);
 
 INSERT INTO auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 VALUES
@@ -135,6 +135,67 @@ SELECT is(
   (SELECT status || ':' || uses_count FROM public.league_invites WHERE id = '00000000-0000-0000-0000-000000000741'),
   'active:0',
   'QA-LOB-05: Removing lobby coach reopens capped link invite capacity'
+);
+
+-- The historical audit actor survives the removal rather than being nulled.
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM public.league_members lm
+    JOIN public.league_audit_logs al ON al.actor_member_id = lm.id
+    WHERE lm.league_id = '00000000-0000-0000-0000-000000000711'
+      AND lm.user_id = '00000000-0000-0000-0000-000000000702'
+      AND lm.status = 'removed' AND NOT lm.is_playing
+      AND al.action = 'coach_joined_via_invite'
+  ),
+  'QA-LOB-AUDIT: Removal preserves the immutable membership audit actor'
+);
+SET LOCAL "request.jwt.claim.sub" = '00000000-0000-0000-0000-000000000702';
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-0000-0000-000000000702","role":"authenticated","email":"ovh_coach2@pdlm.test"}';
+SET LOCAL ROLE authenticated;
+SELECT is(public.is_league_member('00000000-0000-0000-0000-000000000711'), FALSE,
+  'QA-LOB-ACCESS: Removed coach no longer has active membership');
+UPDATE public.league_members SET status = 'active', is_playing = TRUE
+WHERE league_id = '00000000-0000-0000-0000-000000000711'
+  AND user_id = '00000000-0000-0000-0000-000000000702';
+SELECT is(public.is_league_member('00000000-0000-0000-0000-000000000711'), FALSE,
+  'QA-LOB-ACCESS: Removed coach cannot self-reactivate membership directly');
+RESET ROLE;
+
+DO $$
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000702', true);
+  PERFORM set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000702","role":"authenticated","email":"ovh_coach2@pdlm.test"}', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.accept_league_invite('OVH-LINK-CAP1', 'Neon Miraidon Returns');
+  EXECUTE 'RESET ROLE';
+END $$;
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM public.league_members lm
+    WHERE lm.league_id = '00000000-0000-0000-0000-000000000711'
+      AND lm.user_id = '00000000-0000-0000-0000-000000000702'
+      AND lm.status = 'active' AND lm.is_playing
+      AND (SELECT COUNT(*) FROM public.league_audit_logs al
+           WHERE al.actor_member_id = lm.id AND al.action = 'coach_joined_via_invite') = 2
+  ),
+  'QA-LOB-REJOIN: Fresh invite reactivates the same member and preserves audit history'
+);
+DO $$
+DECLARE v_m2 uuid;
+BEGIN
+  SELECT id INTO v_m2 FROM public.league_members
+    WHERE league_id = '00000000-0000-0000-0000-000000000711'
+      AND user_id = '00000000-0000-0000-0000-000000000702';
+  PERFORM set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000701', true);
+  PERFORM set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000701","role":"authenticated","email":"ovh_comm@pdlm.test"}', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM public.remove_lobby_coach('00000000-0000-0000-0000-000000000711', v_m2);
+  EXECUTE 'RESET ROLE';
+END $$;
+SELECT is(
+  (SELECT status || ':' || uses_count FROM public.league_invites WHERE id = '00000000-0000-0000-0000-000000000741'),
+  'active:0',
+  'QA-LOB-REJOIN: Reopened seat returns link capacity exactly once'
 );
 
 -- 6. Coach 3 accepts direct email invite -> lobby full -> Commissioner starts randomized async draft (7-day deadline set)

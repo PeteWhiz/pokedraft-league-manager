@@ -85,6 +85,7 @@ export function TradeMachine({
     selectedInIds.includes(r.rosterId)
   );
 
+  const hasCompleteTrade = proposerGives.length > 0 && recipientGives.length > 0;
   const liveFairness = React.useMemo(
     () =>
       evaluateTradeFairness({
@@ -140,8 +141,8 @@ export function TradeMachine({
           ok: true,
           message:
             res.status === "draft"
-              ? `Saved private draft trade (Fairness ${res.fairness.fairnessIndex}/100). Hidden from other coaches & Playing Commissioners.`
-              : `Proposed trade (Fairness ${res.fairness.fairnessIndex}/100) sent to partner.`,
+              ? `Saved private draft trade (Advisory fairness ${res.fairness.fairnessIndex}/100). Hidden from other coaches & Playing Commissioners.`
+              : `Proposed trade (Advisory fairness ${res.fairness.fairnessIndex}/100) sent to partner.`,
         });
         setSelectedOutIds([]);
         setSelectedInIds([]);
@@ -182,7 +183,7 @@ export function TradeMachine({
           <div className="flex items-center gap-2">
             <ArrowLeftRight className="size-4 text-crimson" aria-hidden="true" />
             <h2 className="font-broadcast-heading text-xl font-bold tracking-wide text-foreground">
-              Decoupled Trade Machine &amp; Live Fairness Index
+              Trade Machine &amp; Advisory Fairness Index
             </h2>
           </div>
           <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-2 py-0.5 font-telemetry text-[11px] text-muted-foreground">
@@ -263,7 +264,7 @@ export function TradeMachine({
                           {mon.nameEn}
                         </span>
                         <span className="font-telemetry tabular-nums text-[11px] text-gold">
-                          {mon.pointCost}p · {mon.baseStats.spe}Spe
+                          {mon.pointCost}p · {mon.catalogDataAvailable === false ? "?" : mon.baseStats.spe}Spe
                         </span>
                       </label>
                     );
@@ -298,7 +299,7 @@ export function TradeMachine({
                           {mon.nameEn}
                         </span>
                         <span className="font-telemetry tabular-nums text-[11px] text-gold">
-                          {mon.pointCost}p · {mon.baseStats.spe}Spe
+                          {mon.pointCost}p · {mon.catalogDataAvailable === false ? "?" : mon.baseStats.spe}Spe
                         </span>
                       </label>
                     );
@@ -315,7 +316,7 @@ export function TradeMachine({
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 font-telemetry text-[11px] font-bold uppercase text-muted-foreground">
                       <Scale className="size-3.5 text-gold" aria-hidden="true" />
-                      Fairness Index
+                      Advisory Fairness Index
                     </span>
                     <span
                       data-testid="trade-fairness-score"
@@ -327,7 +328,7 @@ export function TradeMachine({
                             : "font-telemetry text-xl font-bold tabular-nums text-crimson"
                       }
                     >
-                      {liveFairness.fairnessIndex}/100
+                      {hasCompleteTrade ? `${liveFairness.fairnessIndex}/100` : "—"}
                     </span>
                   </div>
 
@@ -347,25 +348,54 @@ export function TradeMachine({
                   <dl className="mt-3 grid grid-cols-2 gap-2 font-telemetry text-[11px]">
                     <div className="rounded-sm border border-border bg-card p-2">
                       <dt className="text-[10px] text-muted-foreground">
-                        Point Delta
+                        Estimated Value Delta
                       </dt>
                       <dd className="font-bold tabular-nums text-foreground">
-                        {liveFairness.breakdown.pointValueDelta >= 0
-                          ? `+${liveFairness.breakdown.pointValueDelta}`
-                          : liveFairness.breakdown.pointValueDelta}
+                        {!hasCompleteTrade
+                          ? "—"
+                          : liveFairness.breakdown.pointValueDelta >= 0
+                            ? `+${liveFairness.breakdown.pointValueDelta}`
+                            : liveFairness.breakdown.pointValueDelta}
                       </dd>
                     </div>
                     <div className="rounded-sm border border-border bg-card p-2">
                       <dt className="text-[10px] text-muted-foreground">
-                        Speed Shift
+                        Base Speed Shift
                       </dt>
                       <dd className="font-bold tabular-nums text-foreground">
-                        {liveFairness.breakdown.proposerAvgSpeedShift >= 0
-                          ? `+${liveFairness.breakdown.proposerAvgSpeedShift}`
-                          : liveFairness.breakdown.proposerAvgSpeedShift}
+                        {liveFairness.breakdown.proposerVgc === null
+                          ? "N/A"
+                          : liveFairness.breakdown.proposerAvgSpeedShift >= 0
+                            ? `+${liveFairness.breakdown.proposerAvgSpeedShift}`
+                            : liveFairness.breakdown.proposerAvgSpeedShift}
                       </dd>
                     </div>
                   </dl>
+
+                  {([
+                    ["Your roster", liveFairness.breakdown.proposerVgc],
+                    ["Partner roster", liveFairness.breakdown.recipientVgc],
+                  ] as const).map(([side, change]) => change && (
+                    change.lostRoles.length > 0 || change.gainedRoles.length > 0 ||
+                    change.lostPairModes.length > 0 || change.gainedPairModes.length > 0
+                  ) && (
+                    <dl key={side} className="mt-2 rounded-sm border border-border bg-card p-2 text-[11px]">
+                      <dt className="font-semibold text-foreground">{side}: potential VGC options</dt>
+                      {[...change.lostRoles, ...change.lostPairModes].length > 0 && (
+                        <dd className="text-amber">Lost: {[...change.lostRoles, ...change.lostPairModes].join(", ")}</dd>
+                      )}
+                      {[...change.gainedRoles, ...change.gainedPairModes].length > 0 && (
+                        <dd className="text-emerald">Gained: {[...change.gainedRoles, ...change.gainedPairModes].join(", ")}</dd>
+                      )}
+                    </dl>
+                  ))}
+
+                  <details className="mt-2 text-[11px] text-muted-foreground">
+                    <summary className="cursor-pointer font-medium">How this advisory score works</summary>
+                    <ul className="mt-1 list-disc space-y-1 pl-4">
+                      {liveFairness.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
+                    </ul>
+                  </details>
 
                   {liveFairness.warnings.length > 0 && (
                     <ul className="mt-2 flex flex-col gap-1 text-[11px] text-amber">
@@ -466,7 +496,7 @@ export function TradeMachine({
                       </span>
                       {t.fairnessScore !== null && (
                         <span className="font-telemetry tabular-nums text-[11px] text-muted-foreground">
-                          Fairness {t.fairnessScore}/100
+                          Advisory fairness {t.fairnessScore}/100
                         </span>
                       )}
                     </div>

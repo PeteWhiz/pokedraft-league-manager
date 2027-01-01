@@ -83,11 +83,41 @@ export function generateDraftSchedule(input: DraftOrderingInput): DraftSchedule 
   if (memberIds.length === 0) {
     throw new Error("Draft schedule requires at least one participating member.");
   }
-  if (totalRounds < 1) {
-    throw new Error("Draft schedule requires at least one round.");
+  if (!Number.isInteger(totalRounds) || totalRounds < 1) {
+    throw new Error("Draft schedule requires a positive integer number of rounds.");
   }
 
   const coachCount = memberIds.length;
+  const registeredMembers = new Set(memberIds);
+  if (registeredMembers.size !== coachCount) {
+    throw new Error("Draft schedule member IDs must be unique.");
+  }
+  // Existing callers can omit the round matrix (the supplied member order is
+  // then used for every round). If a matrix is supplied, validate all rounds
+  // before creating any slots; never silently replace an invalid/missing round.
+  if (orderType === "custom" && customOrderByRound !== undefined) {
+    if (customOrderByRound.length !== totalRounds) {
+      throw new Error(
+        `Custom draft order requires ${totalRounds} rounds, received ${customOrderByRound.length}.`
+      );
+    }
+    for (let i = 0; i < totalRounds; i += 1) {
+      const explicit = customOrderByRound[i];
+      if (!Array.isArray(explicit) || explicit.length !== coachCount) {
+        throw new Error(
+          `Custom draft order for round ${i + 1} must contain ${coachCount} entries.`
+        );
+      }
+      if (
+        new Set(explicit).size !== coachCount ||
+        Array.from(explicit).some((id) => !registeredMembers.has(id))
+      ) {
+        throw new Error(
+          `Custom draft order for round ${i + 1} must contain each registered member exactly once (no duplicate or unknown IDs).`
+        );
+      }
+    }
+  }
   const isOddCoachCount = coachCount % 2 === 1;
   const byeParityMemberByRound: (string | null)[] = [];
   const rawSlots: Omit<DraftPickSlot, "picksUntilNextTurn">[] = [];
@@ -103,11 +133,6 @@ export function generateDraftSchedule(input: DraftOrderingInput): DraftSchedule 
 
     if (orderType === "custom" && customOrderByRound?.[round - 1]) {
       const explicit = customOrderByRound[round - 1];
-      if (explicit.length !== coachCount) {
-        throw new Error(
-          `Custom draft order for round ${round} has ${explicit.length} entries, expected ${coachCount}.`
-        );
-      }
       roundOrder = explicit;
     } else {
       reversed = isRoundReversed(orderType, round);

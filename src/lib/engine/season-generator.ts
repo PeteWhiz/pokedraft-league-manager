@@ -1,7 +1,7 @@
 /**
  * Pure Deterministic Season Schedule & Playoff Bracket Generator.
  * Supports Round Robin (Berger circle with odd-coach Bye rotation),
- * Swiss (Buchholz/score-bracket no-rematch with <= 1 Bye per coach),
+ * Swiss (ranked pairing, minimum prior byes and minimum unavoidable rematches),
  * Conferences (intra-division + inter-conference weighting),
  * and Single / Double Elimination Playoffs + Play-In Bracket.
  * Zero I/O, zero network calls, zero `Date.now()`.
@@ -18,6 +18,15 @@ export interface GeneratedPairing {
   isBye: boolean;
   bracketSlot?: string;
   isInterConference?: boolean;
+  /** Present for Swiss matches, including explicit false for first meetings. */
+  isRematch?: boolean;
+  /** Prior meeting rounds, useful to explain an unavoidable Swiss rematch. */
+  previousMeetingRounds?: readonly number[];
+  /** A rematch is only allowed after all minimum-prior-bye assignments are checked. */
+  rematchReason?: "no_rematch_pairing_for_eligible_byes";
+  /** Present for the Swiss bye; zero whenever an un-byeed coach exists. */
+  priorByeCount?: number;
+  byeReason?: "rank_preference" | "minimize_rematches";
 }
 
 /**
@@ -95,10 +104,108 @@ export function generateRoundRobinSchedule(
 }
 
 /**
- * Deterministic Swiss pairing generator (Buchholz/score-bracket ordered):
- * - Guarantees at most 1 Bye per coach across standard cycles (picks lowest-ranked
- *   coach with fewest prior Byes).
- * - Uses deterministic backtracking to strictly prevent rematches against prior opponents.
+ * Cardinality of a maximum matching in the graph of allowed first meetings.
+ * Edmonds' blossom search handles odd cycles (this graph is not bipartite)
+ * in polynomial time; unlike permutation backtracking it stays bounded for
+ * the configured league sizes even when no perfect matching exists.
+ */
+function maximumFirstMeetings(
+  pool: readonly SeasonCoach[],
+  isFirstMeeting: (a: SeasonCoach, b: SeasonCoach) => boolean
+): number {
+  const n = pool.length;
+  const edges = pool.map((a, i) =>
+    pool.flatMap((b, j) => i !== j && isFirstMeeting(a, b) ? [j] : [])
+  );
+  const match = Array<number>(n).fill(-1);
+  const parent = Array<number>(n);
+  const base = Array<number>(n);
+  const used = Array<boolean>(n);
+  const blossom = Array<boolean>(n);
+
+  function commonBase(a: number, b: number): number {
+    const found = Array<boolean>(n).fill(false);
+    while (true) {
+      a = base[a];
+      found[a] = true;
+      if (match[a] === -1) break;
+      a = parent[match[a]];
+    }
+    while (true) {
+      b = base[b];
+      if (found[b]) return b;
+      b = parent[match[b]];
+    }
+  }
+
+  function markPath(v: number, b: number, child: number): void {
+    while (base[v] !== b) {
+      blossom[base[v]] = true;
+      blossom[base[match[v]]] = true;
+      parent[v] = child;
+      child = match[v];
+      v = parent[match[v]];
+    }
+  }
+
+  function findAugmentingPath(root: number): number {
+    used.fill(false);
+    parent.fill(-1);
+    for (let i = 0; i < n; i += 1) base[i] = i;
+    const queue = [root];
+    used[root] = true;
+    for (let head = 0; head < queue.length; head += 1) {
+      const v = queue[head];
+      for (const u of edges[v]) {
+        if (base[v] === base[u] || match[v] === u) continue;
+        if (u === root || (match[u] !== -1 && parent[match[u]] !== -1)) {
+          const b = commonBase(v, u);
+          blossom.fill(false);
+          markPath(v, b, u);
+          markPath(u, b, v);
+          for (let j = 0; j < n; j += 1) {
+            if (!blossom[base[j]]) continue;
+            base[j] = b;
+            if (!used[j]) {
+              used[j] = true;
+              queue.push(j);
+            }
+          }
+        } else if (parent[u] === -1) {
+          parent[u] = v;
+          if (match[u] === -1) return u;
+          used[match[u]] = true;
+          queue.push(match[u]);
+        }
+      }
+    }
+    return -1;
+  }
+
+  let size = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (match[i] !== -1) continue;
+    let v = findAugmentingPath(i);
+    if (v === -1) continue;
+    size += 1;
+    while (v !== -1) {
+      const from = parent[v];
+      const next = from === -1 ? -1 : match[from];
+      match[v] = from;
+      if (from !== -1) match[from] = v;
+      v = next;
+    }
+  }
+  return size;
+}
+
+/**
+ * Deterministic Swiss pairing generator (score-bracket ordered).
+ * - Only coaches with the fewest previous byes are eligible for a bye;
+ *   prefer the lowest-ranked one, unless another eligible bye avoids rematches.
+ * - Minimize rematches across all eligible bye choices before allowing any.
+ *   Among equally good solutions, preserve rank preference deterministically.
+ * - Return explicit match-level rematch metadata and prior-round evidence.
  */
 export function generateSwissRound(params: {
   roundNumber: number;
@@ -109,15 +216,19 @@ export function generateSwissRound(params: {
   const { roundNumber, coaches, standings, completedMatches } = params;
   if (coaches.length === 0) return [];
 
-  const pastOpponents = new Map<string, Set<string>>();
+  const previousMeetings = new Map<string, Map<string, number[]>>();
   const byeCounts = new Map<string, number>();
 
   for (const c of coaches) {
-    pastOpponents.set(c.memberId, new Set<string>());
+    if (previousMeetings.has(c.memberId)) {
+      throw new Error("Swiss pairing coach IDs must be unique.");
+    }
+    previousMeetings.set(c.memberId, new Map());
     byeCounts.set(c.memberId, 0);
   }
 
   for (const m of completedMatches) {
+    if (m.roundNumber >= roundNumber) continue;
     if (m.isBye || m.status === "bye" || !m.coachBMemberId) {
       byeCounts.set(
         m.coachAMemberId,
@@ -125,8 +236,16 @@ export function generateSwissRound(params: {
       );
       continue;
     }
-    pastOpponents.get(m.coachAMemberId)?.add(m.coachBMemberId);
-    pastOpponents.get(m.coachBMemberId)?.add(m.coachAMemberId);
+    for (const [a, b] of [
+      [m.coachAMemberId, m.coachBMemberId],
+      [m.coachBMemberId, m.coachAMemberId],
+    ]) {
+      const opponents = previousMeetings.get(a);
+      if (!opponents) continue;
+      const rounds = opponents.get(b) ?? [];
+      rounds.push(m.roundNumber);
+      opponents.set(b, rounds);
+    }
   }
 
   const standingsMap = new Map(standings.map((s) => [s.memberId, s]));
@@ -145,73 +264,84 @@ export function generateSwissRound(params: {
     return a.seed - b.seed;
   });
 
+  const priorRounds = (a: SeasonCoach, b: SeasonCoach) =>
+    previousMeetings.get(a.memberId)?.get(b.memberId) ?? [];
+  const isFirstMeeting = (a: SeasonCoach, b: SeasonCoach) =>
+    priorRounds(a, b).length === 0;
   const pairings: GeneratedPairing[] = [];
-  let activePool = [...ranked];
+  let activePool = ranked;
+  let remainingFirstMeetings: number;
 
-  // Assign Bye to lowest-ranked coach with the fewest prior Byes (<= 1 Bye rule)
-  if (activePool.length % 2 === 1) {
-    let byeIdx = activePool.length - 1;
-    let lowestByeCount = byeCounts.get(activePool[byeIdx].memberId) ?? 0;
-
-    for (let i = activePool.length - 1; i >= 0; i -= 1) {
-      const bc = byeCounts.get(activePool[i].memberId) ?? 0;
-      if (bc < lowestByeCount) {
-        lowestByeCount = bc;
-        byeIdx = i;
+  if (ranked.length % 2 === 1) {
+    const count = (c: SeasonCoach) => byeCounts.get(c.memberId) ?? 0;
+    const minimumByeCount = Math.min(...ranked.map(count));
+    // Lowest ranked, minimum prior byes, is the preferred candidate.
+    const eligible = [...ranked].reverse().filter((c) => count(c) === minimumByeCount);
+    let byeCoach = eligible[0];
+    let bestCount = -1;
+    for (const candidate of eligible) {
+      const pool = ranked.filter((c) => c.memberId !== candidate.memberId);
+      const firstMeetings = maximumFirstMeetings(pool, isFirstMeeting);
+      if (firstMeetings > bestCount) {
+        bestCount = firstMeetings;
+        byeCoach = candidate;
+        activePool = pool;
       }
-      if (lowestByeCount === 0 && i === byeIdx) {
-        break;
-      }
+      if (bestCount === pool.length / 2) break;
     }
-
-    const byeCoach = activePool[byeIdx];
-    activePool = activePool.filter((_, idx) => idx !== byeIdx);
+    remainingFirstMeetings = bestCount;
     pairings.push({
       roundNumber,
       stage: "swiss",
       coachAMemberId: byeCoach.memberId,
       coachBMemberId: null,
       isBye: true,
+      priorByeCount: minimumByeCount,
+      byeReason: byeCoach === eligible[0] ? "rank_preference" : "minimize_rematches",
     });
+  } else {
+    remainingFirstMeetings = maximumFirstMeetings(activePool, isFirstMeeting);
   }
 
-  function backtrackPair(
-    remaining: SeasonCoach[],
-    allowRematch: boolean
-  ): Array<[SeasonCoach, SeasonCoach]> | null {
-    if (remaining.length === 0) return [];
-    const first = remaining[0];
-    const used = pastOpponents.get(first.memberId) ?? new Set<string>();
-
-    for (let i = 1; i < remaining.length; i += 1) {
-      const candidate = remaining[i];
-      if (!allowRematch && used.has(candidate.memberId)) {
-        continue;
-      }
-      const nextRemaining = remaining.filter((_, idx) => idx !== 0 && idx !== i);
-      const rest = backtrackPair(nextRemaining, allowRematch);
-      if (rest !== null) {
-        return [[first, candidate], ...rest];
+  // Choose the highest-ranked opponent that preserves the optimal total of
+  // first meetings. Prefer a first meeting over a rematch for the leading
+  // coach, without sacrificing a feasible first meeting for someone else.
+  while (activePool.length > 0) {
+    const a = activePool[0];
+    const opponents = activePool.slice(1);
+    const candidateOrder = [
+      ...opponents.filter((b) => isFirstMeeting(a, b)),
+      ...opponents.filter((b) => !isFirstMeeting(a, b)),
+    ];
+    let chosen: SeasonCoach | undefined;
+    let nextPool: SeasonCoach[] = [];
+    for (const b of candidateOrder) {
+      const rest = opponents.filter((c) => c.memberId !== b.memberId);
+      const firstMeeting = isFirstMeeting(a, b) ? 1 : 0;
+      if (maximumFirstMeetings(rest, isFirstMeeting) + firstMeeting === remainingFirstMeetings) {
+        chosen = b;
+        nextPool = rest;
+        remainingFirstMeetings -= firstMeeting;
+        break;
       }
     }
-    return null;
-  }
-
-  const pairs =
-    backtrackPair(activePool, false) ?? backtrackPair(activePool, true) ?? [];
-
-  for (const [a, b] of pairs) {
+    if (!chosen) throw new Error("Unable to construct optimal Swiss pairing.");
+    const previousMeetingRounds = [...priorRounds(a, chosen)].sort((x, y) => x - y);
+    const isRematch = previousMeetingRounds.length > 0;
     pairings.push({
       roundNumber,
       stage: "swiss",
       coachAMemberId: a.memberId,
-      coachBMemberId: b.memberId,
+      coachBMemberId: chosen.memberId,
       isBye: false,
       isInterConference:
-        Boolean(a.conference && b.conference) && a.conference !== b.conference,
+        Boolean(a.conference && chosen.conference) && a.conference !== chosen.conference,
+      isRematch,
+      previousMeetingRounds,
+      ...(isRematch ? { rematchReason: "no_rematch_pairing_for_eligible_byes" as const } : {}),
     });
+    activePool = nextPool;
   }
-
   return pairings;
 }
 

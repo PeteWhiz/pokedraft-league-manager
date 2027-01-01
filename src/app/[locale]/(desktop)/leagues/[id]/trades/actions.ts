@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   evaluateTradeFairness,
+  observedSelectionRate,
+  hasTradeCatalogEvidence,
   type TradeAssetInput,
 } from "@/lib/analytics/trade-fairness";
 import {
@@ -129,7 +131,7 @@ export async function proposeTradeAction(rawInput: unknown) {
   const { data: analyticsRows } = league
     ? await supabase
         .from("mv_species_analytics")
-        .select("species_id, draft_count, avg_cost_paid")
+        .select("species_id, draft_count, avg_cost_paid, games_brought_six, games_brought_four")
         .eq("regulation_id", league.regulation_id)
     : { data: [] };
 
@@ -171,6 +173,7 @@ export async function proposeTradeAction(rawInput: unknown) {
     const mv = analyticsMap.get(row.species_id);
     const baseStatsRaw = (cat?.base_stats ?? {}) as Record<string, number>;
     return {
+      rosterId: row.id,
       speciesId: row.species_id,
       nameEn: cat?.name_en ?? "Unknown",
       pointCost: row.point_cost > 0 ? row.point_cost : (snap?.point_cost ?? 10),
@@ -187,9 +190,10 @@ export async function proposeTradeAction(rawInput: unknown) {
         spe: Number(baseStatsRaw.spe ?? 80),
       },
       abilities: Array.isArray(cat?.abilities) ? (cat.abilities as string[]) : [],
+      catalogDataAvailable: hasTradeCatalogEvidence(cat),
       draftCount: Number(mv?.draft_count ?? 0),
-      avgCostPaid: Number(mv?.avg_cost_paid ?? 0),
-      usageRate: Math.min(1, Number(mv?.draft_count ?? 0) / 10),
+      avgCostPaid: Number(mv?.draft_count ?? 0) > 0 ? Number(mv?.avg_cost_paid ?? 0) : undefined,
+      usageRate: observedSelectionRate(mv),
     };
   };
 

@@ -8,6 +8,7 @@ import {
   type ParsedPokemonSet,
   type RosterSpeciesRef,
 } from "@/lib/engine/team-sheet-validator";
+import { loadTeamSheetContext } from "@/lib/engine/team-sheet-context";
 import {
   OtsRevealGate,
   type TeamSheetViewRecord,
@@ -85,46 +86,10 @@ export default async function MatchHubDetailPage({
       memberById.get(match.coach_b_member_id)?.team_name) ??
     "Coach B";
 
-  // Load caller's active drafted roster (if participant)
-  const { data: callerRosterRows } = callerMember
-    ? await supabase
-        .from("rosters")
-        .select(
-          "species_id, species_catalog ( id, slug, name_en, dex_number, base_species_slug, is_mega, base_stats, abilities, type_primary, type_secondary )"
-        )
-        .eq("league_id", league.id)
-        .eq("member_id", callerMember.id)
-        .eq("is_active", true)
-    : { data: [] };
-
-  const callerRoster: RosterSpeciesRef[] = (callerRosterRows ?? [])
-    .map((r) => {
-      const cat = Array.isArray(r.species_catalog)
-        ? r.species_catalog[0]
-        : r.species_catalog;
-      if (!cat) return null;
-      const stats = (cat.base_stats ?? {}) as Record<string, number>;
-      return {
-        speciesId: cat.id,
-        slug: cat.slug,
-        nameEn: cat.name_en,
-        dexNumber: cat.dex_number,
-        baseSpeciesSlug: cat.base_species_slug,
-        isMega: cat.is_mega,
-        baseStats: {
-          hp: Number(stats.hp ?? 80),
-          atk: Number(stats.atk ?? 80),
-          def: Number(stats.def ?? 80),
-          spa: Number(stats.spa ?? 80),
-          spd: Number(stats.spd ?? 80),
-          spe: Number(stats.spe ?? 80),
-        },
-        abilities: cat.abilities ?? [],
-        typePrimary: cat.type_primary,
-        typeSecondary: cat.type_secondary,
-      };
-    })
-    .filter((x): x is RosterSpeciesRef => x !== null);
+  // Use exactly the same regulation, roster and catalogue contract as lock.
+  const validationOptions = isParticipant && callerMember
+    ? await loadTeamSheetContext(supabase, league, callerMember.id)
+    : null;
 
   // Strictly governed by team_sheets_select_sealed RLS policy!
   const { data: visibleSheets } = await supabase
@@ -280,19 +245,6 @@ export default async function MatchHubDetailPage({
     openDispute && isCommissioner && !isParticipant
   );
 
-  const rawCfg = (league.config ?? {}) as {
-    format?: {
-      level_50_auto_adjust?: boolean;
-      species_clause?: boolean;
-      item_clause?: boolean;
-      enabled_gimmick_slugs?: string[];
-    };
-    economy?: {
-      active_gameday_squad_size?: number;
-      captain_slot_cap?: number;
-    };
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
@@ -344,18 +296,7 @@ export default async function MatchHubDetailPage({
         isParticipant={isParticipant}
         coachAName={coachAName}
         coachBName={coachBName}
-        callerRoster={callerRoster}
-        validationOptions={{
-          expectedSquadSize: rawCfg.economy?.active_gameday_squad_size ?? 6,
-          levelCap: 50,
-          level50AutoAdjust: rawCfg.format?.level_50_auto_adjust ?? true,
-          speciesClause: rawCfg.format?.species_clause ?? true,
-          itemClause: rawCfg.format?.item_clause ?? true,
-          captainSlotCap: rawCfg.economy?.captain_slot_cap ?? 1,
-          enabledGimmickSlugs: rawCfg.format?.enabled_gimmick_slugs ?? [
-            "mega_evolution",
-          ],
-        }}
+        validationOptions={validationOptions}
         callerSheet={callerSheet}
         opponentSheet={opponentSheet}
         isRevealedGateActive={isRevealedGateActive}

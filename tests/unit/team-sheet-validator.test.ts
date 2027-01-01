@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateLevel50Speed,
   computeCombinedSpeedTiers,
+  formatOpenTeamSheet,
   parsePokepaste,
   validateTeamSheet,
   type RosterSpeciesRef,
@@ -228,6 +229,127 @@ describe("QA-TS-01..04: Pure Pokepaste OTS Validator", () => {
     });
     expect(autoLvl.valid).toBe(true);
     expect(autoLvl.parsedSets[0].level).toBe(50);
+  });
+});
+
+describe("Showdown import and regulation registry checks", () => {
+  const roster = ROSTER_A;
+  const charizardite = {
+    slug: "charizardite-y", nameEn: "Charizardite Y",
+    isMegaStone: true, linkedSpeciesSlug: "charizard-mega-y",
+  };
+  const opts = {
+    activeRoster: roster,
+    legalSpeciesIds: roster.map((ref) => ref.speciesId),
+    regulationName: "Pilot regulation",
+  };
+
+  it("supports BOM, CRLF and blank spacer lines, plus nicknames and genders", () => {
+    const paste = "\uFEFF" + VALID_PASTE_A
+      .replace("Incineroar @", "Cat (Incineroar) (M) @")
+      .replaceAll("\n\n", "\n  \n")
+      .replaceAll("\n", "\r\n");
+    const result = validateTeamSheet(paste, opts);
+    expect(result.valid).toBe(true);
+    expect(result.parsedSets[0]).toMatchObject({
+      speciesName: "Incineroar", nickname: "Cat", gender: "M",
+    });
+  });
+
+  it.each([
+    ["EVs: 252 HP / 4 Atk / 252 Spe", "EVs: 253 HP / 4 Atk / 252 Spe", "INVALID_STAT_SPREAD"],
+    ["EVs: 252 HP / 4 Atk / 252 Spe", "EVs: 252 HP / 252 Atk / 252 Spe", "INVALID_STAT_SPREAD"],
+    ["EVs: 252 HP / 4 Atk / 252 Spe", "EVs: 252 HP / 4 HP / 252 Spe", "INVALID_STAT_SPREAD"],
+    ["IVs: 0 Spe", "IVs: 32 Spe", "INVALID_STAT_SPREAD"],
+    ["IVs: 0 Spe", "IVs: abc Spe", "INVALID_STAT_SPREAD"],
+    ["Level: 50", "Level: 50junk", "LEVEL_CAP_VIOLATION"],
+    ["Ability: Intimidate", "Ability: Intimidate\nAbility: Blaze", "MALFORMED_SET"],
+    ["Ability: Intimidate", "Ability: Pressure", "ILLEGAL_ABILITY"],
+    ["Jolly Nature", "Fictional Nature", "MALFORMED_SET"],
+    ["- Protect", "- Protect\n- protect", "INVALID_MOVESET"],
+    ["Level: 50", "Level: 50\nDynamax Level: 10\nGigantamax: No", "QUARANTINED_LEGACY_GIMMICK"],
+  ])("rejects invalid input %s -> %s", (from, to, code) => {
+    const result = validateTeamSheet(VALID_PASTE_A.replace(from, to), opts);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.code === code)).toBe(true);
+  });
+
+  it("does not infer regulation legality from drafted roster membership", () => {
+    const result = validateTeamSheet(VALID_PASTE_A, {
+      ...opts,
+      legalSpeciesIds: opts.legalSpeciesIds.filter((id) => id !== "sp-5"),
+      restrictedSpeciesIds: ["sp-3", "sp-4"],
+      maxRestrictedPerTeam: 1,
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((entry) => entry.code)).toEqual(
+      expect.arrayContaining(["ILLEGAL_SPECIES", "RESTRICTED_CAP_EXCEEDED"])
+    );
+  });
+
+  it("enforces species clause across base and mega forms with different slugs", () => {
+    const base = { ...roster[5], speciesId: "base", slug: "charizard", nameEn: "Charizard", isMega: false, baseSpeciesSlug: null };
+    const paste = VALID_PASTE_A.split("\n\n").slice(0, 5).join("\n\n") +
+      "\n\nCharizard @ Focus Sash\nAbility: Drought\n- Protect" +
+      "\n\nCharizard-Mega-Y @ Charizardite Y\nAbility: Drought\n- Protect";
+    const result = validateTeamSheet(paste, {
+      ...opts,
+      activeRoster: [...roster, base],
+      legalSpeciesIds: [...opts.legalSpeciesIds, "base"],
+      expectedSquadSize: 7,
+    });
+    expect(result.errors.some((entry) => entry.code === "SPECIES_CLAUSE_VIOLATION")).toBe(true);
+  });
+
+  it("resolves imported base form holding the exact registered Mega Stone", () => {
+    const paste = VALID_PASTE_A.replace("Charizard-Mega-Y", "Charizard").replace("Ability: Drought", "Ability: Blaze");
+    const result = validateTeamSheet(paste, { ...opts, knownItems: [charizardite] });
+    expect(result.valid).toBe(true);
+    expect(result.parsedSets[5].rosterSpeciesSlug).toBe("charizard-mega-y");
+    expect(result.notices.some((notice) => notice.code === "UNVERIFIED_ABILITY")).toBe(true);
+
+    const ladder = computeCombinedSpeedTiers({
+      coachALabel: "A", teamA: result.parsedSets, coachBLabel: "B", teamB: [],
+      speciesByName: new Map(roster.map((ref) => [ref.slug, ref])),
+    });
+    expect(ladder.normalOrder.find((row) => row.speciesName === "Charizard")?.baseSpeed).toBe(100);
+
+    const mismatched = validateTeamSheet(VALID_PASTE_A.replace("Charizardite Y", "Focus Sash"), {
+      ...opts, knownItems: [charizardite],
+    });
+    expect(mismatched.errors.some((error) => error.code === "WRONG_MEGA_STONE")).toBe(true);
+    const disabled = validateTeamSheet(VALID_PASTE_A, { ...opts, enabledGimmickSlugs: [] });
+    expect(disabled.errors.some((error) => error.code === "QUARANTINED_LEGACY_GIMMICK")).toBe(true);
+  });
+
+  it("reports unknown items and moves as unverified, not as confirmed legal or illegal", () => {
+    const result = validateTeamSheet(VALID_PASTE_A, {
+      ...opts, knownItems: [charizardite], knownMoves: ["Protect", "Fake Out"],
+    });
+    expect(result.valid).toBe(true);
+    expect(result.notices).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "UNVERIFIED_ITEM", speciesName: "Incineroar" }),
+      expect.objectContaining({ code: "UNVERIFIED_MOVE", speciesName: "Amoonguss" }),
+    ]));
+    const blocked = validateTeamSheet(VALID_PASTE_A, { ...opts, quarantinedMoveNames: ["Fake Out"] });
+    expect(blocked.errors.some((error) => error.code === "ILLEGAL_MOVE")).toBe(true);
+  });
+
+  it("checks punctuation-equivalent duplicate held items and moves", () => {
+    const paste = VALID_PASTE_A.replace("Safety Goggles", "King's Rock").replace("Rocky Helmet", "Kings Rock");
+    const result = validateTeamSheet(paste, opts);
+    expect(result.errors.some((error) => error.code === "ITEM_CLAUSE_VIOLATION")).toBe(true);
+    const duplicate = VALID_PASTE_A.replace("Fake Out", "FakeOut").replace("Parting Shot", "Fake Out");
+    expect(validateTeamSheet(duplicate, opts).errors.some((error) => error.code === "INVALID_MOVESET")).toBe(true);
+  });
+
+  it("exports only the stat-free OTS from the parsed sets", () => {
+    const result = validateTeamSheet(VALID_PASTE_A.replace("Incineroar @", "Secret Cat (Incineroar) @"), opts);
+    const ots = formatOpenTeamSheet(result.parsedSets);
+    expect(ots).toContain("Incineroar @ Safety Goggles\nAbility: Intimidate\n- Fake Out");
+    expect(ots).toContain("Charizard-Mega-Y @ Charizardite Y");
+    expect(ots).not.toMatch(/Secret Cat|EVs:|IVs:|Nature|Level:/);
+    expect(parsePokepaste(ots)).toHaveLength(6);
   });
 });
 

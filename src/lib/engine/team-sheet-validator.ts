@@ -20,12 +20,15 @@ export interface ParsedPokemonSet {
   slotIndex: number;
   nickname: string | null;
   speciesName: string;
+  /** Exact drafted form resolved from the authoritative roster. */
+  rosterSpeciesSlug?: string;
   gender: "M" | "F" | null;
   item: string | null;
   ability: string | null;
   level: number;
   teraType: string | null;
   gigantamax: boolean;
+  dynamaxLevel?: number;
   evs: StatSpread;
   ivs: StatSpread;
   nature: string;
@@ -57,14 +60,42 @@ export interface TeamSheetValidationError {
     | "ILLEGAL_ITEM"
     | "ILLEGAL_MOVE"
     | "MEGA_CAP_EXCEEDED"
-    | "INVALID_MOVESET";
+    | "INVALID_MOVESET"
+    | "MALFORMED_SET"
+    | "INVALID_STAT_SPREAD"
+    | "ILLEGAL_SPECIES"
+    | "RESTRICTED_CAP_EXCEEDED"
+    | "ILLEGAL_ABILITY"
+    | "WRONG_MEGA_STONE";
   slotIndex: number | null;
   speciesName: string | null;
   message: string;
 }
 
+/** Registry data is optional in pure/offline callers. The app supplies the
+ * explicit league regulation pool, plus its partial public catalog. */
+export interface TeamSheetItemRef {
+  nameEn: string;
+  slug: string;
+  isMegaStone: boolean;
+  linkedSpeciesSlug: string | null;
+}
+
+export interface TeamSheetValidationNotice {
+  code: "UNVERIFIED_ITEM" | "UNVERIFIED_MOVE" | "UNVERIFIED_ABILITY";
+  slotIndex: number;
+  speciesName: string;
+  message: string;
+}
+
 export interface TeamSheetValidationOptions {
   activeRoster: readonly RosterSpeciesRef[];
+  regulationName?: string;
+  legalSpeciesIds?: readonly string[];
+  restrictedSpeciesIds?: readonly string[];
+  maxRestrictedPerTeam?: number;
+  knownItems?: readonly TeamSheetItemRef[];
+  knownMoves?: readonly string[];
   expectedSquadSize?: number;
   levelCap?: number;
   level50AutoAdjust?: boolean;
@@ -80,6 +111,7 @@ export interface TeamSheetValidationResult {
   valid: boolean;
   parsedSets: ParsedPokemonSet[];
   errors: TeamSheetValidationError[];
+  notices: TeamSheetValidationNotice[];
 }
 
 export interface SpeedTierEntry {
@@ -172,18 +204,41 @@ function normalizeIdentifier(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-function parseStatLine(raw: string, base: StatSpread): StatSpread {
+const NATURES = new Set([
+  "Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile",
+  "Relaxed", "Impish", "Lax", "Timid", "Hasty", "Serious", "Jolly", "Naive",
+  "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm", "Gentle", "Sassy",
+  "Careful", "Quirky",
+].map((nature) => nature.toLowerCase()));
+
+// Showdown identifiers omit punctuation (e.g. King's Rock / Kings Rock).
+function showdownId(value: string): string {
+  return value.normalize("NFKD").toLowerCase().replace(/♀/g, "f").replace(/♂/g, "m").replace(/[^a-z0-9]/g, "");
+}
+
+function parseStatLine(
+  raw: string,
+  base: StatSpread
+): { spread: StatSpread; malformed: boolean } {
   const next = { ...base };
+  const seen = new Set<keyof StatSpread>();
+  let malformed = false;
   for (const part of raw.split("/")) {
     const match = /^\s*(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)\s*$/i.exec(part);
-    if (!match) continue;
+    if (!match) {
+      malformed = true;
+      continue;
+    }
     const val = Number.parseInt(match[1], 10);
     const key = STAT_KEY_MAP[match[2].toLowerCase()];
-    if (key && Number.isFinite(val)) {
-      next[key] = val;
+    if (!key || !Number.isSafeInteger(val) || seen.has(key)) {
+      malformed = true;
+      continue;
     }
+    seen.add(key);
+    next[key] = val;
   }
-  return next;
+  return { spread: next, malformed };
 }
 
 function parseHeaderLine(line: string): {
@@ -217,18 +272,22 @@ function parseHeaderLine(line: string): {
   return { nickname, speciesName, gender, item };
 }
 
-export function parsePokepaste(rawText: string): ParsedPokemonSet[] {
-  const normalized = rawText.replace(/\r\n/g, "\n").trim();
+function parsePokepasteWithDiagnostics(rawText: string): {
+  sets: ParsedPokemonSet[];
+  errors: TeamSheetValidationError[];
+} {
+  const normalized = rawText.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+  const errors: TeamSheetValidationError[] = [];
   if (!normalized) {
-    return [];
+    return { sets: [], errors };
   }
 
   const blocks = normalized
-    .split(/\n{2,}/)
+    .split(/\n(?:[ \t]*\n)+/)
     .map((b) => b.trim())
     .filter((b) => b.length > 0);
 
-  return blocks.map((block, idx) => {
+  const sets = blocks.map((block, idx) => {
     const lines = block
       .split("\n")
       .map((l) => l.trim())
@@ -239,35 +298,83 @@ export function parsePokepaste(rawText: string): ParsedPokemonSet[] {
     let level = 50;
     let teraType: string | null = null;
     let gigantamax = false;
+    let dynamaxLevel: number | undefined;
     let evs: StatSpread = { ...DEFAULT_EVS };
     let ivs: StatSpread = { ...DEFAULT_IVS };
     let nature = "Serious";
     const moves: string[] = [];
+    const seenFields = new Set<string>();
+    const issue = (message: string, code: TeamSheetValidationError["code"] = "MALFORMED_SET") => {
+      errors.push({ code, slotIndex: idx + 1, speciesName: header.speciesName, message });
+    };
+    const setField = (key: string) => {
+      if (seenFields.has(key)) issue(`Duplicate ${key} line in ${header.speciesName}'s set.`);
+      seenFields.add(key);
+    };
+    if (!header.speciesName) issue("Missing Pokémon species in the set header.");
+    if (lines[0]?.includes("@") && !header.item) issue("Missing held item after @.");
 
     for (let i = 1; i < lines.length; i += 1) {
       const line = lines[i];
-      if (line.startsWith("Ability:")) {
-        ability = line.slice("Ability:".length).trim() || null;
-      } else if (line.startsWith("Level:")) {
-        const parsedLvl = Number.parseInt(line.slice("Level:".length).trim(), 10);
-        if (Number.isFinite(parsedLvl)) {
-          level = parsedLvl;
+      const fieldMatch = /^([a-z][a-z ]*):\s*(.*)$/i.exec(line);
+      if (fieldMatch) {
+        const key = fieldMatch[1].trim().toLowerCase();
+        const value = fieldMatch[2].trim();
+        setField(key);
+        switch (key) {
+          case "ability":
+            ability = value || null;
+            if (!ability) issue("Ability cannot be blank.");
+            break;
+          case "level":
+            if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+              issue(`Invalid level "${value}".`, "LEVEL_CAP_VIOLATION");
+            } else {
+              level = Number(value);
+            }
+            break;
+          case "tera type":
+            teraType = value || null;
+            if (!teraType) issue("Tera Type cannot be blank.");
+            break;
+          case "gigantamax":
+            if (!/^(yes|no)$/i.test(value)) issue("Gigantamax must be Yes or No.");
+            gigantamax ||= value.toLowerCase() === "yes";
+            break;
+          case "dynamax level":
+            if (!/^\d+$/.test(value) || Number(value) > 10) {
+              issue("Dynamax Level must be an integer between 0 and 10.");
+            }
+            // A nonzero Dynamax level is distinct from Gigantamax.
+            if (/^\d+$/.test(value) && Number(value) <= 10) dynamaxLevel = Number(value);
+            break;
+          case "evs":
+          case "ivs": {
+            const parsed = parseStatLine(value, key === "evs" ? evs : ivs);
+            if (parsed.malformed) issue(`Invalid or duplicate stat in ${key.toUpperCase()} line.`, "INVALID_STAT_SPREAD");
+            if (key === "evs") evs = parsed.spread;
+            else ivs = parsed.spread;
+            break;
+          }
+          // Showdown may include these cosmetic metadata lines. They do not
+          // affect PDLM's check and will not enter the stat-free OTS export.
+          case "shiny":
+          case "happiness":
+          case "pokeball":
+            break;
+          default:
+            issue(`Unsupported Showdown field "${fieldMatch[1]}".`);
         }
-      } else if (line.startsWith("Tera Type:")) {
-        teraType = line.slice("Tera Type:".length).trim() || null;
-      } else if (line.startsWith("Gigantamax:")) {
-        gigantamax = line.slice("Gigantamax:".length).trim().toLowerCase() === "yes";
-      } else if (line.startsWith("EVs:")) {
-        evs = parseStatLine(line.slice("EVs:".length), evs);
-      } else if (line.startsWith("IVs:")) {
-        ivs = parseStatLine(line.slice("IVs:".length), ivs);
       } else if (/\bNature$/i.test(line)) {
+        setField("nature");
         nature = line.replace(/\s+Nature$/i, "").trim();
+        if (!NATURES.has(nature.toLowerCase())) issue(`Unknown nature "${nature}".`);
       } else if (line.startsWith("-")) {
         const moveName = line.slice(1).trim();
-        if (moveName.length > 0) {
-          moves.push(moveName);
-        }
+        if (moveName) moves.push(moveName);
+        else issue("A move line cannot be blank.", "INVALID_MOVESET");
+      } else {
+        issue(`Unrecognized Showdown set line "${line}".`);
       }
     }
 
@@ -281,23 +388,42 @@ export function parsePokepaste(rawText: string): ParsedPokemonSet[] {
       level,
       teraType,
       gigantamax,
+      ...(dynamaxLevel !== undefined ? { dynamaxLevel } : {}),
       evs,
       ivs,
       nature,
       moves,
     };
   });
+  return { sets, errors };
+}
+
+export function parsePokepaste(rawText: string): ParsedPokemonSet[] {
+  return parsePokepasteWithDiagnostics(rawText).sets;
+}
+
+/** OTS contains the public battle information, never private stat spreads,
+ * natures, or arbitrary pasted text. This is an export, not a replacement for
+ * the full import used by PDLM's existing combined speed-tier display. */
+export function formatOpenTeamSheet(sets: readonly ParsedPokemonSet[]): string {
+  return sets.map((set) => [
+    `${set.speciesName}${set.item ? ` @ ${set.item}` : ""}`,
+    ...(set.ability ? [`Ability: ${set.ability}`] : []),
+    ...(set.teraType ? [`Tera Type: ${set.teraType}`] : []),
+    ...(set.gigantamax ? ["Gigantamax: Yes"] : []),
+    ...(Array.isArray(set.moves) ? set.moves.map((move) => `- ${move}`) : []),
+  ].join("\n")).join("\n\n");
 }
 
 function matchRosterSpecies(
   speciesName: string,
   roster: readonly RosterSpeciesRef[]
 ): RosterSpeciesRef | null {
-  const targetSlug = normalizeIdentifier(speciesName);
+  const targetSlug = showdownId(speciesName);
   for (const ref of roster) {
     if (
-      ref.slug === targetSlug ||
-      normalizeIdentifier(ref.nameEn) === targetSlug
+      showdownId(ref.slug) === targetSlug ||
+      showdownId(ref.nameEn) === targetSlug
     ) {
       return ref;
     }
@@ -319,15 +445,24 @@ export function validateTeamSheet(
     options.enabledGimmickSlugs ?? ["mega_evolution"]
   );
   const quarantinedItems = new Set([
-    ...DEFAULT_QUARANTINED_ITEMS,
-    ...(options.quarantinedItemNames ?? []).map((s) => s.trim().toLowerCase()),
+    ...Array.from(DEFAULT_QUARANTINED_ITEMS, showdownId),
+    ...(options.quarantinedItemNames ?? []).map(showdownId),
   ]);
   const quarantinedMoves = new Set(
-    (options.quarantinedMoveNames ?? []).map((s) => s.trim().toLowerCase())
+    (options.quarantinedMoveNames ?? []).map(showdownId)
   );
 
-  const parsedSets = parsePokepaste(rawPokepaste);
-  const errors: TeamSheetValidationError[] = [];
+  const parsed = parsePokepasteWithDiagnostics(rawPokepaste);
+  const parsedSets = parsed.sets;
+  const errors = [...parsed.errors];
+  const notices: TeamSheetValidationNotice[] = [];
+  const legalSpeciesIds = options.legalSpeciesIds === undefined ? null : new Set(options.legalSpeciesIds);
+  const restrictedSpeciesIds = new Set(options.restrictedSpeciesIds ?? []);
+  const knownItems = options.knownItems === undefined ? null : new Map(
+    options.knownItems.flatMap((item) => [[showdownId(item.nameEn), item] as const, [showdownId(item.slug), item] as const])
+  );
+  const knownMoves = options.knownMoves === undefined ? null : new Set(options.knownMoves.map(showdownId));
+  const regulationLabel = options.regulationName ?? "the league's regulation";
 
   if (parsedSets.length === 0) {
     errors.push({
@@ -336,7 +471,7 @@ export function validateTeamSheet(
       speciesName: null,
       message: "Team sheet Pokepaste is empty.",
     });
-    return { valid: false, parsedSets, errors };
+    return { valid: false, parsedSets, errors, notices };
   }
 
   if (parsedSets.length !== expectedSquadSize) {
@@ -351,45 +486,90 @@ export function validateTeamSheet(
   const seenSpeciesKeys = new Set<string>();
   const seenItems = new Set<string>();
   let megaCount = 0;
+  let restrictedCount = 0;
 
   for (const set of parsedSets) {
-    const rosterMatch = matchRosterSpecies(set.speciesName, options.activeRoster);
+    const normalizedItem = set.item ? showdownId(set.item) : "";
+    const itemRef = knownItems?.get(normalizedItem);
+    let rosterMatch = matchRosterSpecies(set.speciesName, options.activeRoster);
+    // Showdown can export a base form holding its Mega Stone. Resolve only
+    // when the registry identifies the exact Mega form owned by this coach.
+    const megaByItem = itemRef?.isMegaStone && itemRef.linkedSpeciesSlug
+      ? options.activeRoster.find((ref) =>
+          ref.isMega && ref.slug === itemRef.linkedSpeciesSlug &&
+          !!ref.baseSpeciesSlug && showdownId(ref.baseSpeciesSlug) === showdownId(set.speciesName)
+        )
+      : undefined;
+    if (megaByItem) rosterMatch = megaByItem;
+    const issue = (code: TeamSheetValidationError["code"], message: string) =>
+      errors.push({ code, slotIndex: set.slotIndex, speciesName: set.speciesName, message });
+    const notice = (code: TeamSheetValidationNotice["code"], message: string) =>
+      notices.push({ code, slotIndex: set.slotIndex, speciesName: set.speciesName, message });
+
     if (!rosterMatch) {
-      errors.push({
-        code: "OFF_ROSTER_SPECIES",
-        slotIndex: set.slotIndex,
-        speciesName: set.speciesName,
-        message: `${set.speciesName} is not on your active drafted roster.`,
-      });
+      issue("OFF_ROSTER_SPECIES", `${set.speciesName} is not on your active drafted roster.`);
     } else {
+      set.rosterSpeciesSlug = rosterMatch.slug;
+      if (legalSpeciesIds && !legalSpeciesIds.has(rosterMatch.speciesId)) {
+        issue("ILLEGAL_SPECIES", `${set.speciesName} is not in the legal species pool for ${regulationLabel}.`);
+      }
+      if (restrictedSpeciesIds.has(rosterMatch.speciesId)) restrictedCount += 1;
       if (speciesClause) {
-        const speciesKey =
-          rosterMatch.baseSpeciesSlug ?? String(rosterMatch.dexNumber);
-        if (seenSpeciesKeys.has(speciesKey)) {
-          errors.push({
-            code: "SPECIES_CLAUSE_VIOLATION",
-            slotIndex: set.slotIndex,
-            speciesName: set.speciesName,
-            message: `Species Clause violation: duplicate species base for ${set.speciesName}.`,
-          });
+        // Both the Pokédex number and base slug catch base/form duplicates.
+        const keys = [`dex:${rosterMatch.dexNumber}`, `base:${showdownId(rosterMatch.baseSpeciesSlug ?? rosterMatch.slug)}`];
+        if (keys.some((key) => seenSpeciesKeys.has(key))) {
+          issue("SPECIES_CLAUSE_VIOLATION", `Species Clause violation: duplicate species base for ${set.speciesName}.`);
         }
-        seenSpeciesKeys.add(speciesKey);
+        keys.forEach((key) => seenSpeciesKeys.add(key));
       }
 
       if (rosterMatch.isMega) {
         megaCount += 1;
+        if (!enabledGimmicks.has("mega_evolution")) {
+          issue("QUARANTINED_LEGACY_GIMMICK", `Mega Evolution is not enabled for ${regulationLabel}.`);
+        }
+        if (knownItems && [...knownItems.values()].some((item) =>
+          item.isMegaStone && item.linkedSpeciesSlug === rosterMatch?.slug
+        ) && itemRef?.linkedSpeciesSlug !== rosterMatch.slug) {
+          issue("WRONG_MEGA_STONE", `${set.speciesName} must hold its registered Mega Stone.`);
+        }
       }
+
+      if (itemRef?.isMegaStone && itemRef.linkedSpeciesSlug && itemRef.linkedSpeciesSlug !== rosterMatch.slug) {
+        issue("WRONG_MEGA_STONE", `${set.item} does not match the selected drafted form.`);
+      }
+
+      if (!set.ability) {
+        issue("ILLEGAL_ABILITY", `${set.speciesName} must specify an ability for the OTS.`);
+      } else if (megaByItem || rosterMatch.abilities.length === 0) {
+        // Mega catalog abilities describe the evolved form, not an imported
+        // base forme. An empty list similarly conveys no legality evidence.
+        notice("UNVERIFIED_ABILITY", `Ability "${set.ability}" could not be checked for ${set.speciesName}.`);
+      } else if (!rosterMatch.abilities.some((ability) => showdownId(ability) === showdownId(set.ability!))) {
+        issue("ILLEGAL_ABILITY", `Ability "${set.ability}" is not listed for ${set.speciesName} in the species catalog.`);
+      }
+    }
+
+    const evValues = Object.values(set.evs);
+    if (evValues.some((value) => value < 0 || value > 252) ||
+        evValues.reduce((total, value) => total + value, 0) > 510) {
+      issue("INVALID_STAT_SPREAD", `${set.speciesName} has an invalid EV spread (max 252 per stat, 510 total).`);
+    }
+    if (Object.values(set.ivs).some((value) => value < 0 || value > 31)) {
+      issue("INVALID_STAT_SPREAD", `${set.speciesName} has an invalid IV spread (0–31 per stat).`);
     }
 
     // Item Clause + Quarantined Items (Z-Crystals)
     if (set.item) {
-      const normalizedItem = set.item.trim().toLowerCase();
+      if (knownItems && !itemRef) {
+        notice("UNVERIFIED_ITEM", `Item "${set.item}" is not in the public item catalog and could not be checked.`);
+      }
       if (quarantinedItems.has(normalizedItem)) {
         errors.push({
           code: "ILLEGAL_ITEM",
           slotIndex: set.slotIndex,
           speciesName: set.speciesName,
-          message: `Item "${set.item}" is quarantined under Pokémon Champions Regulation Set M-D.`,
+          message: `Item "${set.item}" is quarantined under ${regulationLabel}.`,
         });
       }
       if (itemClause) {
@@ -430,16 +610,16 @@ export function validateTeamSheet(
         code: "QUARANTINED_LEGACY_GIMMICK",
         slotIndex: set.slotIndex,
         speciesName: set.speciesName,
-        message: `Terastallization (Tera Type: ${set.teraType}) is quarantined in Regulation Set M-D.`,
+        message: `Terastallization (Tera Type: ${set.teraType}) is quarantined in ${regulationLabel}.`,
       });
     }
 
-    if (set.gigantamax && !enabledGimmicks.has("dynamax")) {
+    if ((set.gigantamax || (set.dynamaxLevel ?? 0) > 0) && !enabledGimmicks.has("dynamax")) {
       errors.push({
         code: "QUARANTINED_LEGACY_GIMMICK",
         slotIndex: set.slotIndex,
         speciesName: set.speciesName,
-        message: `Gigantamax / Dynamax is quarantined in Regulation Set M-D.`,
+        message: `Gigantamax / Dynamax is quarantined in ${regulationLabel}.`,
       });
     }
 
@@ -455,13 +635,16 @@ export function validateTeamSheet(
 
     const seenMoves = new Set<string>();
     for (const move of set.moves) {
-      const normMove = move.trim().toLowerCase();
+      const normMove = showdownId(move);
+      if (knownMoves && !knownMoves.has(normMove)) {
+        notice("UNVERIFIED_MOVE", `Move "${move}" is not in the public move catalog and could not be checked.`);
+      }
       if (quarantinedMoves.has(normMove)) {
         errors.push({
           code: "ILLEGAL_MOVE",
           slotIndex: set.slotIndex,
           speciesName: set.speciesName,
-          message: `Move "${move}" is not legal in Regulation Set M-D.`,
+          message: `Move "${move}" is not legal in ${regulationLabel}.`,
         });
       }
       if (seenMoves.has(normMove)) {
@@ -485,10 +668,20 @@ export function validateTeamSheet(
     });
   }
 
+  if (options.maxRestrictedPerTeam !== undefined && restrictedCount > options.maxRestrictedPerTeam) {
+    errors.push({
+      code: "RESTRICTED_CAP_EXCEEDED",
+      slotIndex: null,
+      speciesName: null,
+      message: `Team sheet includes ${restrictedCount} restricted Pokémon, exceeding the regulation cap of ${options.maxRestrictedPerTeam}.`,
+    });
+  }
+
   return {
     valid: errors.length === 0,
     parsedSets,
     errors,
+    notices,
   };
 }
 
@@ -579,8 +772,8 @@ export function computeCombinedSpeedTiers(params: {
   teamB: readonly ParsedPokemonSet[];
   speciesByName: ReadonlyMap<string, RosterSpeciesRef>;
 }): CombinedSpeedTierReport {
-  const resolveBaseSpe = (speciesName: string): number => {
-    const ref = params.speciesByName.get(normalizeIdentifier(speciesName));
+  const resolveBaseSpe = (set: ParsedPokemonSet): number => {
+    const ref = (set.rosterSpeciesSlug ? params.speciesByName.get(set.rosterSpeciesSlug) : undefined) ?? params.speciesByName.get(normalizeIdentifier(set.speciesName));
     return ref?.baseStats.spe ?? 80;
   };
 
@@ -590,7 +783,7 @@ export function computeCombinedSpeedTiers(params: {
         set,
         side: "A",
         coachLabel: params.coachALabel,
-        baseSpeed: resolveBaseSpe(set.speciesName),
+        baseSpeed: resolveBaseSpe(set),
       })
     ),
     ...params.teamB.map((set) =>
@@ -598,7 +791,7 @@ export function computeCombinedSpeedTiers(params: {
         set,
         side: "B",
         coachLabel: params.coachBLabel,
-        baseSpeed: resolveBaseSpe(set.speciesName),
+        baseSpeed: resolveBaseSpe(set),
       })
     ),
   ];

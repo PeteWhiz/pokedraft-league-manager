@@ -5,9 +5,9 @@ import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   validateTeamSheet,
-  type RosterSpeciesRef,
   type TeamSheetValidationError,
 } from "@/lib/engine/team-sheet-validator";
+import { loadTeamSheetContext } from "@/lib/engine/team-sheet-context";
 import {
   buildGoogleCalendarUrl,
   generateMatchIcs,
@@ -127,77 +127,24 @@ export async function submitAndLockTeamSheetAction(
     return { ok: false, error: "Active league membership not found." };
   }
 
-  // Load coach's active drafted roster joined with species_catalog
-  const { data: rosterRows } = await supabase
-    .from("rosters")
-    .select(
-      "species_id, species_catalog ( id, slug, name_en, dex_number, base_species_slug, is_mega, base_stats, abilities, type_primary, type_secondary )"
-    )
-    .eq("league_id", leagueId)
-    .eq("member_id", member.id)
-    .eq("is_active", true);
+  // Validate against the actual target match's league and participant. A coach
+  // in two leagues must not be able to choose the wrong roster/regulation.
+  const { data: match } = await supabase
+    .from("matches")
+    .select("coach_a_member_id, coach_b_member_id, is_bye")
+    .eq("id", matchId)
+    .eq("league_id", league.id)
+    .maybeSingle();
+  if (!match || match.is_bye ||
+      (match.coach_a_member_id !== member.id && match.coach_b_member_id !== member.id)) {
+    return { ok: false, error: "Only competing coaches may lock an OTS for this match." };
+  }
 
-  const activeRoster: RosterSpeciesRef[] = (rosterRows ?? [])
-    .map((r) => {
-      const cat = Array.isArray(r.species_catalog)
-        ? r.species_catalog[0]
-        : r.species_catalog;
-      if (!cat) return null;
-      const stats = (cat.base_stats ?? {}) as Record<string, number>;
-      return {
-        speciesId: cat.id,
-        slug: cat.slug,
-        nameEn: cat.name_en,
-        dexNumber: cat.dex_number,
-        baseSpeciesSlug: cat.base_species_slug,
-        isMega: cat.is_mega,
-        baseStats: {
-          hp: Number(stats.hp ?? 80),
-          atk: Number(stats.atk ?? 80),
-          def: Number(stats.def ?? 80),
-          spa: Number(stats.spa ?? 80),
-          spd: Number(stats.spd ?? 80),
-          spe: Number(stats.spe ?? 80),
-        },
-        abilities: cat.abilities ?? [],
-        typePrimary: cat.type_primary,
-        typeSecondary: cat.type_secondary,
-      };
-    })
-    .filter((x): x is RosterSpeciesRef => x !== null);
-
-  const { data: regRow } = await supabase
-    .from("regulations")
-    .select("level_cap, species_clause, item_clause")
-    .eq("id", league.regulation_id)
-    .single();
-
-  const rawCfg = (league.config ?? {}) as {
-    format?: {
-      level_50_auto_adjust?: boolean;
-      species_clause?: boolean;
-      item_clause?: boolean;
-      enabled_gimmick_slugs?: string[];
-    };
-    economy?: {
-      active_gameday_squad_size?: number;
-      captain_slot_cap?: number;
-    };
-  };
-
-  const validation = validateTeamSheet(rawPokepaste, {
-    activeRoster,
-    expectedSquadSize: rawCfg.economy?.active_gameday_squad_size ?? 6,
-    levelCap: regRow?.level_cap ?? 50,
-    level50AutoAdjust: rawCfg.format?.level_50_auto_adjust ?? true,
-    speciesClause:
-      rawCfg.format?.species_clause ?? regRow?.species_clause ?? true,
-    itemClause: rawCfg.format?.item_clause ?? regRow?.item_clause ?? true,
-    captainSlotCap: rawCfg.economy?.captain_slot_cap ?? 1,
-    enabledGimmickSlugs: rawCfg.format?.enabled_gimmick_slugs ?? [
-      "mega_evolution",
-    ],
-  });
+  const validationOptions = await loadTeamSheetContext(supabase, league, member.id);
+  if (!validationOptions) {
+    return { ok: false, error: "Could not load the current roster and regulation. Try again before locking." };
+  }
+  const validation = validateTeamSheet(rawPokepaste, validationOptions);
 
   if (!validation.valid) {
     return {
